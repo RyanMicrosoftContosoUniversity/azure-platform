@@ -1,0 +1,25 @@
+# Terraform working directory and local state
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+crash.log
+crash.*.log
+
+# Saved plans (use a .tfplan extension or save them under .plans/)
+*.tfplan
+.plans/
+
+# Local inputs and backend configuration
+*.tfvars
+*.tfvars.json
+*.tfbackend
+.env
+.env.*
+!.env.example
+
+# Local Terraform overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
