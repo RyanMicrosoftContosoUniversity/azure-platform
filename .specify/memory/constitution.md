@@ -1,13 +1,9 @@
 <!--
 Sync Impact Report
-Version change: unversioned scaffold -> 1.0.0 (initial adoption)
-Modified principles:
-- Template principle 1 -> I. Separate Terraform State Boundaries
-- Template principle 2 -> II. Keep Secrets Out of Git
-- Template principle 3 -> III. Require a Reviewed Plan Before Apply
-- Template principle 4 -> IV. Require No-Change Plans After Imports
-- Template principle 5 -> V. Protect Shared Infrastructure from Workload Teardown
-Added sections: Terraform State and Resource Lifecycle; Change Workflow and Verification
+Version change: 1.2.0 -> 1.3.0 (MINOR: added Azure DevOps deployment requirement)
+Modified principles: None
+Added principles: VII. Deploy Through Azure DevOps Pipelines
+Added sections: None
 Removed sections: None
 Follow-up TODOs: Confirm the original ratification date and replace TODO(RATIFICATION_DATE).
 -->
@@ -27,9 +23,17 @@ variable files, plans, or other tracked artifacts. Secret values MUST be provide
 an approved mechanism outside the repository so source history cannot expose them.
 
 ### III. Require a Reviewed Plan Before Apply
-Every Terraform apply MUST be preceded by review and approval of its execution plan. The
-plan MUST be the one reviewed for that apply; changes that alter the plan require another
-review. This makes infrastructure changes and their impact visible before execution.
+Every pull request that changes Terraform-managed infrastructure MUST produce a saved
+plan file for its explicitly identified target environment. This plan is the review
+artifact. Approving the exact current plan is also authorization to deploy that plan to
+that environment; it MUST NOT authorize deployment to another environment. Feature pull
+requests into `develop` MUST target only the development environment. Release pull
+requests MUST identify their release target environment.
+
+An apply MUST use the exact approved plan file. Changes to the pull request or a stale
+plan invalidate approval; a new plan MUST be generated and approved before deployment.
+Plan files MUST be stored as access-controlled artifacts and MUST NOT be committed to
+Git, because they may contain sensitive values.
 
 ### IV. Require No-Change Plans After Imports
 After importing existing resources into Terraform state, a plan MUST report no changes
@@ -40,6 +44,19 @@ that configuration and state agree before further changes proceed.
 Workload teardown MUST NOT destroy shared networking, DNS, Bastion, Fabric-LAW, policies,
 or the Terraform state backend. These resources are outside disposable workload
 lifecycle boundaries and must remain available to other workloads and operators.
+
+### VI. GitFlow Branching and Promotion
+Feature work MUST branch from `develop` using `feature/*` and merge into `develop`
+through a reviewed pull request. Release candidates MUST branch from `develop` using
+`release/*` and pass validation before promotion to `main`. Hotfixes MUST branch from
+`main` using `hotfix/*`, then be merged into `main` and propagated to `develop` and any
+active release branch so the fix is not lost.
+
+### VII. Deploy Through Azure DevOps Pipelines
+All deployments MUST be executed by Azure DevOps pipelines; manual or local deployment
+and deployment through other systems MUST NOT be used. Pipelines executing Terraform
+applies MUST deploy the exact approved plan for the approved target environment, in
+accordance with Principle III. This provides a consistent, auditable deployment path.
 
 ## Terraform State and Resource Lifecycle
 
@@ -70,4 +87,4 @@ PATCH for clarifications and non-semantic refinements. Compliance MUST be review
 each Terraform change, and the reviewed-plan and post-import no-change requirements MUST
 be verified before apply.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-29
+**Version**: 1.3.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-29

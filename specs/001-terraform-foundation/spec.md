@@ -1,6 +1,6 @@
 # Feature Specification: Terraform Foundation
 
-**Feature Branch**: Not created (workspace is not a Git repository)
+**Feature Branch**: `main`
 
 **Created**: 2026-12-29
 
