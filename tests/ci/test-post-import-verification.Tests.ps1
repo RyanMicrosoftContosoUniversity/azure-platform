@@ -45,6 +45,10 @@ Describe 'Post-import verification gate' {
         $event=$script:event.Clone();$event.planDigest='invalid';$store=@{available=$true;integrityValid=$true;events=@($event)}
         (Test-PostImportVerification -Store $store -Stack 'pilot' -State 'state-a' -CurrentState $script:current).allowed | Should Be $false
     }
+    It 'rejects duplicate import events for the same approved plan' {
+        $store=@{available=$true;integrityValid=$true;events=@($script:event,$script:event.Clone())}
+        (Test-PostImportVerification -Store $store -Stack 'pilot' -State 'state-a' -CurrentState $script:current).allowed | Should Be $false
+    }
     It 'accepts the read-only backend fingerprint and blocks an unreadable state' {
         $get={param($uri) @{status=200;content='{"version":4,"lineage":"11111111-1111-1111-1111-111111111111","serial":6,"resources":[]}'}}
         $current=Get-BackendStateFingerprint -Key 'state-a' -StorageGet $get

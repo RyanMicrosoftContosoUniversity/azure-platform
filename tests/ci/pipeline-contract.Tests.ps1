@@ -46,6 +46,23 @@ Describe 'Protected deployment contract' {
         Invoke-ApprovedDeployment -Context $script:context -AcquireLock $script:lock -Check $script:check -Apply $script:apply -WritePendingImport $pending -VerifyImport $verify
         ($script:calls -join ',') | Should Be 'lock,check,pending,apply:run-42/approved.tfplan,verify'
     }
+    It 'does not apply when pending import persistence fails' {
+        $script:context.import=$true
+        $pending={param($context) $script:calls.Add('pending'); $false}
+        $verify={param($context) $script:calls.Add('verify'); $true}
+        $failed=$false; try { Invoke-ApprovedDeployment -Context $script:context -AcquireLock $script:lock -Check $script:check -Apply $script:apply -WritePendingImport $pending -VerifyImport $verify } catch { $failed=$true }
+        $failed | Should Be $true
+        ($script:calls -join ',') | Should Be 'lock,check,pending'
+    }
+    It 'holds the state lock through interrupted verification and releases it after failure' {
+        $script:context.import=$true
+        $pending={param($context) $script:calls.Add('pending'); $true}
+        $verify={param($context) $script:calls.Add('verify'); $blocked=$false; try {$other=[IO.File]::Open($script:lockFile,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$other.Dispose()} catch {$blocked=$true}; if(-not $blocked){throw 'Lock was not held.'}; throw 'verification interrupted'}
+        $failed=$false; try { Invoke-ApprovedDeployment -Context $script:context -AcquireLock $script:lock -Check $script:check -Apply $script:apply -WritePendingImport $pending -VerifyImport $verify } catch { $failed=$true }
+        $failed | Should Be $true
+        ($script:calls -join ',') | Should Be 'lock,check,pending,apply:run-42/approved.tfplan,verify'
+        $after=[IO.File]::Open($script:lockFile,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$after.Dispose()
+    }
     It 'fails closed on missing import steps, ambiguous callbacks and context substitution' {
         $script:context.import=$true
         $failed=$false;try {Invoke-ApprovedDeployment -Context $script:context -AcquireLock $script:lock -Check $script:check -Apply $script:apply} catch {$failed=$true}

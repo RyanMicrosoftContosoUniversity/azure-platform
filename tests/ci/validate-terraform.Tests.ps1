@@ -25,6 +25,7 @@ Describe 'Credential-free Terraform validation' {
                 ($call.data -eq 'unsafe-inherited-value') | Should Be $false
             }
             (@($global:TFValidationProbe[2].args) -contains '-backend=false') | Should Be $true
+            (@($global:TFValidationProbe[2].args) -contains '-lockfile=readonly') | Should Be $true
         } finally {
             Remove-Item Function:\terraform -ErrorAction SilentlyContinue
             Remove-Variable TFValidationProbe -Scope Global -ErrorAction SilentlyContinue

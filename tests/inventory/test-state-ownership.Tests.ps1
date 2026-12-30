@@ -34,6 +34,23 @@ Describe 'Existing state ownership review' {
         }
     }
 
+    It 'rejects opaque, non-ARM and missing managed instance identities' {
+        foreach ($attributes in @('{"id":"a-guid-like-provider-identity"}', '{"id":"provider-specific/name"}', '{}')) {
+            $state = '{"version":4,"resources":[{"mode":"managed","instances":[{"attributes":' + $attributes + '}]}]}'
+            $reader = { param($location, $blob) $state }.GetNewClosure()
+            $result = Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -ListBlobs $script:list -ReadBlob $reader
+            $result.eligible | Should Be $false
+            @($result.issues | Where-Object code -eq 'unreadable-or-unsupported-state').Count | Should Be 1
+        }
+    }
+
+    It 'rejects a listing explicitly marked incomplete even when it contains blobs' {
+        $incomplete = { param($location) @{ complete = $false; names = @('existing.tfstate') } }
+        $result = Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -ListBlobs $incomplete -ReadBlob $script:read
+        $result.eligible | Should Be $false
+        @($result.issues | Where-Object code -eq 'listing-unavailable').Count | Should Be 1
+    }
+
     It 'rejects a denied listing and conflicting resource ownership in multiple states' {
         $denied = Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -ListBlobs { param($location) throw 'denied' } -ReadBlob $script:read
         $duplicate = Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -ListBlobs { param($location) @{ complete = $true; names = @('one.tfstate', 'two.tfstate') } } -ReadBlob $script:read

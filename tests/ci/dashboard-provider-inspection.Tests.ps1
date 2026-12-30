@@ -1,10 +1,10 @@
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\inspect-dashboard-providers.ps1')
+. (Join-Path $PSScriptRoot 'fixtures\legacy-dashboard.ps1')
 
 Describe 'Dashboard provider inspection' {
     BeforeEach {
         $script:root=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'));[void](New-Item -ItemType Directory -Path $script:root)
-        $source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
-        foreach($file in @('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl')){Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $script:root $file)}
+        New-LegacyDashboardFixture -Destination $script:root
     }
     It 'inspects the pinned provider graph with a local backend and no Azure credentials' {
         $old=$env:TF_CLI_ARGS_init

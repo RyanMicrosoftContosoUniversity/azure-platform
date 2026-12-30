@@ -19,41 +19,45 @@ boundaries need not coincide; provisioning a new backend, prohibited by the spec
 groups in both Resource Graph and ARM. The refreshed Resource Graph inventory contained
 669 resources, and every ARM-listed resource was present in that snapshot. Fourteen
 resource identities changed in a likely service-managed group between checks. The
-backend exists and the current identity can now list its container. Five state documents
-there contained no exact pilot resource-instance IDs, and the example key was absent at
-the time of checking. Other state locations, child-resource coverage, inherited controls,
-ownership, key collisions, and relationships remain to be verified before import.
+backend exists and the owner identified it as the sole Terraform state account. Read-only
+discovery found one container. Five state documents were checked for exact pilot IDs, but
+opaque managed-instance identities leave strict ownership unresolved. Child-resource
+coverage, inherited controls, key collisions and relationships remain to be verified.
 
-## AzAPI, Azure Verified Modules, and Export
+## Export-First Adoption and Provider Selection
 
-**Decision**: Use Microsoft AzAPI for Azure resources and compatible Azure Verified
-Modules where suitable. Review each module's provider requirements and defaults; obtain
-user approval before introducing the HashiCorp AzureRM resource provider. Where no
-compatible module fits, a reviewed direct AzAPI resource is the fallback.
+**Decision**: Begin existing-resource adoption with `aztfexport` HCL-only mode in a new,
+private, empty directory, using explicitly selected resource IDs and AzureRM by default.
+Review its mapping, skipped resources and generated HCL; document and review an alternative
+when export cannot represent a required resource. Permit direct generated resources rather
+than forcing module conversion. Justify and review a different provider, including AzAPI
+where AzureRM lacks the required support or an existing AzAPI configuration is retained.
+For other configurations, use compatible AVMs where required and inspect dependencies.
 
-**Rationale**: Azure Verified Modules are reusable Terraform modules, not a provider.
-New AVM Terraform module specifications use AzAPI for control-plane resources, although
-individual module versions and transitive dependencies must be checked. Terraform's
-Azure Storage backend is separate from the AzureRM resource provider.
+**Rationale**: The exporter derives configuration from the deployed resources and reduces
+hand-written inventory and configuration work. Its resource-scoped command avoids treating
+an entire resource group as one ownership boundary. Terraform's Azure Storage backend is
+separate from either resource provider. Output is a starting point, not proof of complete
+coverage, safe ownership, or a zero-change plan.
 
-**Existing resources**: Azure Export for Terraform can generate configuration and state
-from live Azure resources, but that is not retrieval of an existing Terraform state and
-does not guarantee an AVM module configuration or a zero-change plan. HCL-only export to
-a new empty private directory is a candidate for later review. The normal exporter and
-remote-backend modes can write or merge state; do not use them against existing state.
-Inspect skipped resources, secrets, write-only properties, dependencies and module defaults.
-Verify a pilot's supported AzAPI/AVM module and its internal resource addresses before
-import. Import only into an approved new isolated state and require the
-post-import no-change plan.
+**Version and safety evidence**: Local `aztfexport` reports v0.20.0; its help lists
+AzureRM 4.80.0 as its default, resource-scoped selection, `--hcl-only`, and an optional
+import-block generator. Terraform 1.13.4 is installed. Use these as initial pinned
+candidates and validate compatibility with the actual exported pilot before adoption;
+no export or AzureRM pilot test was performed during planning. Produce reviewed import
+blocks from verified mappings and use the pipeline's reviewed import-only plan; do not
+run state-writing export modes, `--append`, or `--overwrite` against existing state.
+Review secrets, write-only properties, hard-coded values and external dependencies.
 
-**Alternatives considered**: Use AzureRM resource provider by default, rejected in favor
-of the user's AzAPI selection; append exports to existing state, prohibited by the spec;
-assume generated HCL automatically matches AVM inputs, rejected without verification.
+**Alternatives considered**: Requiring AzAPI and AVM conversion for all imports, rejected
+by the revised constitution; state-writing export to an existing backend, prohibited;
+assuming generated HCL is complete or drift-free, rejected without verification.
 
 **References**:
 
 - [Azure Verified Modules Terraform specifications](https://azure.github.io/Azure-Verified-Modules/specs/tf/)
 - [Azure Export for Terraform: HCL-only export](https://learn.microsoft.com/en-us/azure/developer/terraform/azure-export-for-terraform/export-resources-hcl)
+- [Azure Export for Terraform: concepts and limitations](https://learn.microsoft.com/en-us/azure/developer/terraform/azure-export-for-terraform/export-terraform-concepts)
 - [Azure Export for Terraform: state and remote backends](https://learn.microsoft.com/en-us/azure/developer/terraform/azure-export-for-terraform/export-advanced-scenarios)
 - [Terraform Azure Storage backend](https://developer.hashicorp.com/terraform/language/backend/azurerm)
 
@@ -76,13 +80,11 @@ backend, or provider-managed resources as a pilot; destroying an existing worklo
 unknown ownership or data. Both are rejected as unsafe.
 
 **Pilot findings**: The dashboard references Data Factory resources outside the stack.
-The dashboard AVM's embedded schema rejects the existing GUID name and chart and clock
-tiles, without an option to disable validation. Direct AzAPI disables that validation;
-only the provider validation setting is ignored to prevent an import-time drift, not the
-dashboard body. A temporary local import and post-import plan showed no changes, and a
-modified dashboard body produced a planned update. The temporary state was removed; the
-real backend has not been imported. The private dashboard template needs durable protected
-storage and trusted pipeline access before this result can be reproduced in CI.
+An earlier direct-AzAPI draft passed an isolated local import and no-change test, but it
+predates the revised provider approach and is not target-state acceptance. Export the
+selected IDs in HCL-only mode and review actual AzureRM coverage and generated inputs;
+justify any fallback. Existing sensitive template material needs durable protected storage
+only if the revised configuration still requires it. No actual backend import has occurred.
 
 ## Saved Plan Review and Azure DevOps Deployment
 
@@ -92,6 +94,11 @@ the plan digest, run, source revision/tree, stack, state and environment. The de
 pipeline uses the same artifact after the required merge and fails closed on mismatch or
 staleness. Feature PRs may target production; the current subscription is production.
 After import, automatically record a no-change verification before subsequent applies.
+Prefer built-in Azure DevOps resource permissions, checks, approvals, artifacts and
+exclusive locks where they satisfy these requirements; use a small additional verifier
+only for guarantees the built-in controls do not establish. The approved reviewer must
+bind the exact run, plan and baseline digests to the authenticated approval; validate the
+run-to-approval association and approval-step evidence before treating this as implemented.
 
 **Rationale**: An ordinary `terraform apply` can generate a different plan. Saved plans
 and plan renderings can contain sensitive data. A merge can change the PR's resulting
@@ -115,6 +122,18 @@ environment-specific.
 - [Azure Pipelines security](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/overview?view=azure-devops)
 
 Azure DevOps artifact evaluation checks are not a general Terraform plan verifier;
-explicit artifact identity verification and restricted access are required. The exact
-GitHub-to-Azure DevOps connection and agent implementation are deferred until the owner
-links the project. Resource administrator bypass privileges require governance.
+explicit artifact identity verification and restricted access are required. ADO approvals
+expose approval-step comments, but an approval alone does not bind a plan digest or prove
+its relationship to a run. Verify those bindings and reviewer authorization in the actual
+protected workflow. Configure an exclusive lock with sequential behavior for each state
+boundary and retain Terraform backend locking; the ADO lock does not cover outside writers.
+Use a protected durable import-event ledger and test retention, complete enumeration and
+failure recovery before enabling applies; pipeline artifacts are a candidate only if they
+meet those conditions. The service connections exist, but no new pipeline is authorized
+or created. Resource administrator bypass privileges require governance.
+
+**Additional references**:
+
+- [Approvals and checks](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/approvals?view=azure-devops)
+- [Approval REST response and step comments](https://learn.microsoft.com/en-us/rest/api/azure/devops/approvalsandchecks/approvals/get?view=azure-devops-rest-7.1)
+- [Sequential exclusive locks](https://learn.microsoft.com/en-us/azure/devops/release-notes/2021/sprint-190-update)

@@ -1,9 +1,11 @@
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\get-reviewed-preview.ps1')
+. (Join-Path $PSScriptRoot 'fixtures\legacy-dashboard.ps1')
 
 Describe 'Reviewed revision preview source' {
     BeforeEach {
         $script:requests=@()
-        $script:source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
+        $script:source=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-LegacyDashboardFixture -Destination $script:source
         $script:get={param($uri)
             $script:requests+=@($uri)
             $name=($uri -split '\?')[0].Split('/')[-1]

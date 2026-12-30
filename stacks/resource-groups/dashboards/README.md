@@ -1,28 +1,20 @@
 # Dashboards stack
 
-This draft describes the existing resource group and dashboard with AzAPI. The group
-has `prevent_destroy` because deleting it also deletes resources outside Terraform state.
-The dashboard uses direct AzAPI rather than the dashboard Azure Verified Module: the
-module does not expose a way to disable schema validation, and the published schema
-rejects this existing dashboard's GUID name and chart and clock tiles. The captured
-properties must still be checked in a real no-change plan before adoption. Only the
-provider's `schema_validation_enabled` setting is ignored to avoid an import-time drift;
-dashboard property changes remain visible in plans.
+This draft is based on an isolated Azure Export for Terraform HCL-only export of the
+existing dashboard and resource group. It uses AzureRM 4.80.0 and Terraform 1.13.4. The
+group has `prevent_destroy`; Data Factory references remain outside this stack. Automatic
+Azure resource-provider registration is disabled.
 
-Terraform is pinned to 1.13.4 and AzAPI to 2.14.0; the committed provider lock selects
-AzAPI 2.14.0. The backend key remains intentionally unspecified. No draft correction or
-backend initialization is required for the initial review.
+The exported dashboard properties contain resource references and remain outside Git.
+Supply their protected JSON file using `dashboard_template_path`, and supply
+`subscription_id` separately. The existing ignored AzAPI-era template has not been
+approved as the input for this revised configuration. Before pipeline use, retain the
+reviewed AzureRM input in approved durable protected storage and bind its identity to the
+reviewed plan.
 
-The dashboard template contains resource references and is not committed to this public
-repository. Supply its protected location using `dashboard_template_path`, and supply
-`subscription_id` separately. A local captured copy is ignored by Git; the template must
-also be retained in approved protected storage for future operators and pipelines. A clone
-of this repository alone cannot reconstruct the dashboard without that private template.
-
-The backend key is intentionally unset. The import blocks describe the intended adoption
-but do not perform it. Verify all existing state ownership and choose an unused key before
-configuring the backend or importing either resource. Import addresses are
-`azapi_resource.resource_group` and `azapi_resource.dashboard`; neither is authorized for
-import until its ownership and dependencies have been reviewed. Use the reviewed Azure
-DevOps workflow for the import-only apply, then verify a no-change plan before any
-subsequent apply.
+The backend reuses the existing account and container; its key remains intentionally
+unset. The import blocks describe the intended adoption but do not perform it. Verify
+existing state ownership, dependencies and an unused key before import. An isolated
+export-derived local preview proposed two imports with no resource changes; it was not an
+apply and does not establish target-state acceptance. Use the reviewed Azure DevOps
+workflow for the import-only apply, then record a no-change plan before subsequent applies.

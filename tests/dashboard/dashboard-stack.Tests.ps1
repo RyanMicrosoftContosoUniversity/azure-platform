@@ -29,12 +29,12 @@ Describe 'Dashboard stack with mocked provider' {
             $plan=@($events | Where-Object { $_.type -eq 'test_plan' })
             $plan.Count | Should Be 2
             $preview=@($plan[0].test_plan.resource_changes)
-            @($preview | Where-Object { $_.address -eq 'azapi_resource.dashboard' -and ($_.change.actions -join ',') -eq 'create' }).Count | Should Be 1
-            @($preview | Where-Object { $_.address -eq 'azapi_resource.resource_group' -and ($_.change.actions -join ',') -eq 'create' }).Count | Should Be 1
+            @($preview | Where-Object { $_.address -eq 'azurerm_portal_dashboard.dashboard' -and ($_.change.actions -join ',') -eq 'create' }).Count | Should Be 1
+            @($preview | Where-Object { $_.address -eq 'azurerm_resource_group.resource_group' -and ($_.change.actions -join ',') -eq 'create' }).Count | Should Be 1
             $preview.Count | Should Be 2
             $changes=@($plan[1].test_plan.resource_changes)
-            @($changes | Where-Object { $_.address -eq 'azapi_resource.dashboard' -and ($_.change.actions -join ',') -eq 'update' }).Count | Should Be 1
-            @($changes | Where-Object { $_.address -eq 'azapi_resource.resource_group' -and ($_.change.actions -join ',') -eq 'no-op' }).Count | Should Be 1
+            @($changes | Where-Object { $_.address -eq 'azurerm_portal_dashboard.dashboard' -and ($_.change.actions -join ',') -eq 'update' }).Count | Should Be 1
+            @($changes | Where-Object { $_.address -eq 'azurerm_resource_group.resource_group' -and ($_.change.actions -join ',') -eq 'no-op' }).Count | Should Be 1
             $changes.Count | Should Be 2
             $exitCode | Should Not Be 0
             $diagnostics=@($events | Where-Object { $_.type -eq 'diagnostic' -and $_.diagnostic.severity -eq 'error' })

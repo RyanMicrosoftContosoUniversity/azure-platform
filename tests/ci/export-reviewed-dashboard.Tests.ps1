@@ -1,9 +1,11 @@
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\export-reviewed-dashboard.ps1')
+. (Join-Path $PSScriptRoot 'fixtures\legacy-dashboard.ps1')
 
 Describe 'Exact reviewed dashboard source export' {
     BeforeEach {
         $script:destination=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
-        $script:source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
+        $script:source=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-LegacyDashboardFixture -Destination $script:source
         $script:files=@('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl')
         $script:tree=@($script:files | ForEach-Object {@{path="stacks/resource-groups/dashboards/$_";type='blob';mode='100644'}})
         $script:get={param($uri)

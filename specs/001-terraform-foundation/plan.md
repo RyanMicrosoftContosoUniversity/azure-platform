@@ -5,13 +5,18 @@
 ## Summary
 
 Use the owner-decided private stack map with resource groups as the default workload
-grouping, reconcile remaining inventory gaps read-only, and implement separate roots and state keys for
-shared and workload resources using Microsoft AzAPI and compatible Azure Verified Modules.
+grouping, reconcile remaining inventory gaps read-only, and implement separate roots and
+state keys for shared and workload resources. Start adoption with Azure Export for Terraform
+(`aztfexport`, formerly Terrafy) in an isolated HCL-only export, prefer AzureRM for exported
+resources, and retain reviewed direct configuration rather than forcing module conversion.
+Prefer built-in Azure DevOps controls wherever they satisfy the required gates, and retire
+redundant custom automation only after its responsibilities are covered and reviewed.
 Keep the existing shared-stack proposals separate, and adjust any default grouping when
 ownership, dependencies, or independent lifecycles require a different boundary.
 Reuse the existing state backend without changing any pre-existing state. The dashboard
-and its resource group are selected as the pilot, subject to the remaining ownership,
-state-key and dependency checks. Select one existing shared resource as a separate pilot
+and its resource group are the provisional pilot; confirm the selection after inventory
+and stack-map review, subject to the remaining ownership, state-key and dependency checks.
+Select one existing shared resource as a separate pilot
 under the same ownership, import-only and post-import no-change gates. A separate new
 isolated test workload remains a proposed disposable exercise. Azure DevOps CI must produce a saved plan per affected stack and
 environment for each infrastructure PR; the deployment pipeline must apply the exact
@@ -22,15 +27,16 @@ work; it does not authorize an import, resource change, or deployment.
 
 ## Technical Context
 
-**Language/Version**: Terraform HCL. The draft dashboard root pins Terraform 1.13.4 and
-Microsoft AzAPI 2.14.0 and records the provider lock. Pin selected Azure Verified Modules
-to tested compatible versions, and use matching versions for planning and apply.
+**Language/Version**: Terraform HCL. Initial candidates are installed Terraform 1.13.4,
+`aztfexport` v0.20.0 and its AzureRM 4.80.0 default. Pin these for the first isolated
+export and validate compatibility, generated resource coverage and provider locks before
+adoption. The existing AzAPI 2.14.0 dashboard draft predates this change and is not the
+revised pilot. Use matching tested Terraform/provider versions for planning and apply.
 
-**Primary Dependencies**: Microsoft AzAPI provider, compatible Azure Verified Modules,
-Azure CLI with Resource Graph for discovery, GitHub repository, and Azure DevOps Pipelines
-with workload identity federation. Azure Export for Terraform is an optional discovery
-tool, not required for the drafted pilot; introducing the HashiCorp AzureRM resource
-provider requires user approval.
+**Primary Dependencies**: Azure Export for Terraform, AzureRM for exported resources,
+AzAPI where justified, compatible Azure Verified Modules where required, Azure CLI with
+Resource Graph for discovery, GitHub, and Azure DevOps Pipelines with workload identity
+federation. Validate provider support and generated configuration before adoption.
 
 **Storage**: Existing Azure Storage account `terraformsaeheus2`, resource group
 `terraform-rg`, blob container `tf-state-container`. Distinct new state blob keys are
@@ -69,24 +75,25 @@ entries are observations, not separate managed resources.
 | I. State separation | PASS for design: shared, pilot, and disposable workloads use separate proposed keys; verify collisions before use. Dedicated state per subscription is required if vending is later introduced. |
 | II. Secrets out of Git | PASS for design: no state, detailed inventory, credentials, or plan artifacts in Git. |
 | III. Reviewed plan | PASS for design: Azure DevOps CI generates a protected plan per affected stack/environment; approval binds the revision, state, run and digest to the exact deployment. |
-| IV. No-change import | PASS for design: import is conditional on ownership checks and followed by a zero-change plan before any subsequent apply. |
+| IV. No-change import | PASS for design: ownership checks and a reviewed import-only plan precede import; a zero-change plan is required before any subsequent apply. |
 | V. Shared protection | PASS for design: protected resources are excluded from workload ownership and destruction; enforce fail-closed plan checks. |
 | VI. GitFlow | PASS for branch ancestry at review: `feature/terraform-foundation` descended from remote `develop`; recheck and merge via a reviewed PR. |
-| VII. Azure DevOps | The v3.0.0 amendment permits this feature to use the existing `fabric-sc` roles as a scoped exception, subject to the constitution's required maintainer review. Verify authentication, effective access and protected pipeline controls before use; keep untrusted PR code away from deployment credentials. |
-| VIII. AzAPI and AVM | PASS for design: AzAPI is the resource provider; use modules meeting resource, lifecycle and import requirements and inspect their dependencies. |
+| VII. Azure DevOps | The scoped `fabric-sc` exception remains subject to maintainer review. Prefer built-in controls where they satisfy the gates; verify effective access and protected pipeline controls before use. |
+| VIII. Export and providers | Design target: start with an isolated HCL-only export, prefer AzureRM, permit reviewed direct generated resources, and justify and review other providers. Export support and provider compatibility remain to be verified. |
 | IX. Subscription vending | NOT APPLICABLE to this feature: no subscriptions are vended; any later vending implementation must satisfy the conditional controls in the spec. |
 
-**Phase 1 re-check**: Subject to required maintainer review, constitution v3.0.0 permits
-the existing `fabric-sc` roles for this feature only; it does not authorize new permissions.
-The actual pilot import is not yet
-approved or performed. The selected dashboard root has been drafted and tested against
-a temporary isolated local state, not the target backend. The current identity can now
-read the existing container; checks there found no matching pilot resource IDs in five
-state documents and no collision for the example pilot key at that time. Complete the
-remaining per-resource review, including other known state locations, ownership,
-dependencies and the final key. The owner has decided the private CSV stack map; its
-classifications do not establish verified ownership or authorize imports. Arrange protected template access and Azure DevOps
-integration before an actual import or further workload scaffolding.
+**Revised design status**: Constitution v4.0.0 retains the scoped `fabric-sc` exception
+subject to maintainer review and authorizes no new permissions. The user confirmed ownership
+of subscription resources and identified the existing account as the sole Terraform state
+account; read-only discovery found one container. Five state documents were checked, but
+opaque managed-instance identities remain unresolved and the proposed key must be rechecked.
+The earlier AzAPI pilot and isolated local test predate the exporter-first approach and do
+not establish the new configuration or target-state verification. Complete the remaining
+state, dependency, control and key reviews, protect any required inputs, and establish the
+Azure DevOps integration before an actual import. The map decision does not itself approve
+imports. The design is conditionally consistent with the constitution; protected controls,
+export compatibility and maintainer review are not yet verified. Tasks have been regenerated
+for this revision and remain to be implemented.
 
 ## Proposed Stack Boundaries and Adoption Order
 
@@ -107,7 +114,7 @@ example, not authorization to create a blob.
 | 3 | Shared observability | `foundation/observability.tfstate` | Propose all Log Analytics workspaces, including Fabric-LAW; verify ownership, service-managed status, consumers and lifecycle before adoption. |
 | 3a | Shared-resource pilot | A verified unused key for its selected shared root | Select one existing shared resource after owner, lifecycle, dependency and existing-state review; approve an import-only plan and verify no changes afterward. |
 | 4 | Resource-group workload roots | `resource-groups/<resource-group>.tfstate` per reviewed group | Default unassigned resources to their group stack, except protected and external items. Unresolved candidates remain unapproved and outside import and destroy; split or combine when lifecycle review requires it. |
-| 5 | Pilot import | A verified unused key for the selected pilot root | The selected dashboard and its resource group form the pilot. Complete owner, reference, permission, existing-state and risk checks before approval. |
+| 5 | Pilot import | A verified unused key for the selected pilot root | The dashboard and its resource group are the provisional pilot. Confirm selection after inventory and stack-map review; complete owner, reference, permission, existing-state and risk checks before approval. |
 | 6 | Disposable test workload | A different verified unused key for the test root | Create a new isolated test-only resource group and a minimal empty storage account, if approved; exclude shared resources and production data. |
 
 The private session artifact `resource-stack-proposal-by-resource-group-20261229.csv`
@@ -157,25 +164,26 @@ stack: the existing `terraformsaeheus2` account in `terraform-rg` and its
 state blob key in that container. If environments require separate states, give each its
 own stack root and key. Reusing the backend does not require provisioning another
 backend or migrating, overwriting, or changing any pre-existing state. Terraform's built-in
-`azurerm` backend for Azure Storage is distinct from the AzureRM resource provider; it can
-store state for resources managed with AzAPI.
+`azurerm` backend for Azure Storage is distinct from the AzureRM resource provider and can
+store state for resources managed by either AzureRM or AzAPI.
 
-### AzAPI, Azure Verified Modules, and Existing Resource Adoption
+### Export-First Existing Resource Adoption
 
-- Use Microsoft AzAPI as the Azure resource provider. Use Azure Verified Modules when they
-  support the resource and meet its lifecycle and import requirements; verify their provider
-  dependencies, supported features, defaults, resource addresses and pinned versions before
-  adoption. If no compatible module exists, use a reviewed AzAPI resource directly. Do not
-  silently add the HashiCorp AzureRM resource provider; obtain user approval first.
-- Existing Terraform state is stored in the backend; AzAPI and modules do not retrieve a
-  pre-existing state from an Azure resource. Azure Export for Terraform can derive HCL and,
-  depending on mode, generate state from live resources. Its output is not assumed to be
-  directly usable as an Azure Verified Module configuration.
-- If using the exporter for a future approved pilot, evaluate HCL-only mode in a new,
-  empty, private directory with no configured existing backend. Review the generated
-  properties, skipped resources and mapping; translate to the chosen AVM inputs and AzAPI
-  addresses as needed. Exported configuration may contain sensitive information and must
-  be reviewed before any content is committed. It is not required for the drafted pilot.
+- Begin each existing-resource pilot with `aztfexport` HCL-only mode in a new, empty,
+  private directory without the existing backend. Review generated properties, mappings,
+  unsupported or skipped resources, and dependencies; document and review alternatives
+  where export cannot represent the required resource. Sanitize output before committing.
+- Select only the verified pilot resource IDs with the exporter's `resource` command rather
+  than adopting a whole resource group by default. From the reviewed mapping, prepare
+  explicit import blocks for the selected addresses. The exporter is not used to write the
+  target state; Azure DevOps applies the reviewed import-only plan to the approved new key.
+- Prefer AzureRM for exported resources; justify and review any other provider. AzAPI may
+  be used where AzureRM lacks required support or to maintain existing AzAPI configurations.
+  Direct generated resources are acceptable for adoption even when an AVM exists. For other
+  configurations, use compatible AVMs when required by the constitution, inspecting module
+  dependencies and lifecycle behavior before adoption.
+- Exported HCL is a starting point, not proof of complete coverage or safe import. Protect
+  generated configuration, plans and other artifacts that may contain sensitive values.
 - First verify resource ownership in all existing states, confirm an unused new state key,
   compatible module/provider support and complete dependencies. Only after explicit approval
   may the pilot be imported into its new isolated state. Then produce the required no-change
@@ -187,22 +195,21 @@ store state for resources managed with AzAPI.
 - The draft root is `stacks\resource-groups\dashboards`; it declares the dashboard and
   its resource group, with separate import blocks. The group has `prevent_destroy`.
   Referenced Data Factory resources remain outside this stack. Confirm all dependencies,
-  governance controls and group ownership before approving either import.
-- The dashboard AVM was evaluated but cannot disable its embedded schema validation;
-  that schema rejects this existing dashboard's GUID name and chart and clock tiles. The
-  draft therefore uses direct AzAPI with schema validation disabled for the dashboard.
-  It ignores only the provider's `schema_validation_enabled` setting to avoid import-time
-  drift; dashboard properties are not ignored. The resource group uses direct AzAPI to
-  enforce `prevent_destroy`.
+  governance controls and group ownership before approving either import. It predates the
+  revised exporter-first approach and must be reassessed against freshly generated HCL.
+- The earlier dashboard AVM evaluation and direct AzAPI fallback addressed its schema
+  limitations. They do not establish that the revised AzureRM export is suitable; inspect
+  export coverage, resource attributes, provider support and the group deletion protection.
 - The configuration passed formatting and validation. In a separate temporary local
   state, both resources were imported and the subsequent plan reported no changes; a
   deliberately changed dashboard property produced an update in a separate preview.
   The temporary state and plans were removed. These tests did not modify existing remote
   state or Azure resources and do not satisfy the required target-backend verification.
-- The captured dashboard template contains resource references and is Git-ignored locally;
-  a repository clone cannot recreate the dashboard from source alone. Before CI, retain
-  the reviewed template in approved protected storage and provide it only to trusted jobs,
-  binding the exact input to the plan review. The target backend key remains unset.
+- The earlier dashboard template contains resource references and is Git-ignored locally;
+  a repository clone cannot recreate that draft from source alone. Determine whether the
+  revised configuration needs a private input. If it does, retain the reviewed input in
+  approved protected storage, provide it only to trusted jobs, and bind its identity to
+  plan review. The target backend key remains unset.
 - After all ownership and key checks, Azure DevOps must produce a reviewed import-only
   plan: two imports, zero resource creates, updates or deletes. Applying that exact
   approved plan records the imports in a new state. Then run and record a no-change plan
@@ -211,6 +218,15 @@ store state for resources managed with AzAPI.
 
 ### Inventory Findings and Gaps
 
+- A read-only refresh on 2026-12-30 reconciled 1,162 current inventory records with
+  prior evidence: 1,189 distinct records, including 27 prior-only records held unresolved.
+  The private reconciliation records 547 unresolved entries, 83 distinct proposed keys,
+  and all 21 discovered Log Analytics workspaces proposed for shared observability.
+  The keys are not yet checked against existing states. Fifteen differences from the
+  owner-decided proposals remain explicit external or unresolved exceptions. Dependency
+  references remain unverified clues; inherited controls, provider children and data-plane
+  coverage remain incomplete. Detailed evidence is in the protected session file
+  `foundation-reconciliation-reviewed-20261230-093235.json` and requires durable protected retention.
 - A later read-only refresh reconciled 1,174 current or previously discovered records
   against the decided private map and generated 83 distinct proposed keys. Twenty-seven
   prior records were not present in the refreshed scope and remain unresolved; 51 groups
@@ -220,8 +236,9 @@ store state for resources managed with AzAPI.
   None of these classifications authorizes import or teardown.
 - The dashboard review found one resource in its group through both Resource Graph and a
   scoped ARM listing. Scoped role, policy and lock listings and dependency clues are held
-  in the private review record. The owner, inherited controls, other state locations,
-  current key availability and durable protected template access remain unverified.
+  in the private review record. The user confirmed ownership; inherited-control effects,
+  opaque state identities, current key availability and durable protected input access
+  remain unverified.
 - Resource Graph and ARM both reported 80 resource groups. An initial ARM-only disk
   disappeared from the discrepancy on refresh, when every ARM-listed resource was in
   the Resource Graph snapshot. Fourteen resource identities changed in a likely
@@ -238,11 +255,11 @@ store state for resources managed with AzAPI.
 - Counts include child types visible to Resource Graph, but do not prove complete child,
   data-plane, provider-managed, inherited policy, lock, role, or cross-subscription
   coverage. Perform provider-specific read-only checks and record gaps and exceptions.
-- The current identity was granted blob data-reader access and listed eight blobs in the
-  backend container. Five parsed Terraform state documents contained no exact pilot group
-  or dashboard resource instance IDs; the example pilot key was absent at that check.
-  This does not establish ownership across other state locations. Recheck all known
-  locations and the selected key before import; never use account keys to bypass access.
+- The current identity listed eight blobs in the backend container. Five state documents
+  were checked for exact pilot IDs; some managed-instance identities are opaque or non-ARM,
+  so the strict ownership review remains incomplete. The user identified this as the only
+  Terraform state account, and container discovery found one container. Recheck ownership
+  and the selected key before import; never use account keys to bypass access.
 - Detailed resource identities and the provisional map are held outside the repository
   in the current session's files directory; only sanitized summaries belong in this public
   repository. Confirm their secure retention before relying on them for implementation.
@@ -265,6 +282,8 @@ store state for resources managed with AzAPI.
    establishes trust before planning; a changed revision requires a new code review. This
    is separate from review of the resulting plan. Run untrusted PR validation without them. If a PR cannot be
    safely planned, block it rather than bypassing CI or exposing credentials to untrusted code.
+   Prefer built-in Azure DevOps permissions, checks, approvals and artifacts wherever they
+   demonstrably meet each gate; retain custom code only for otherwise unmet requirements.
 2. On every PR changing Terraform-managed infrastructure, Azure DevOps CI runs validation
    and generates a saved plan for each affected stack and target environment. Feature PRs
    may target production; feature and release PRs identify their target environment. The
@@ -275,13 +294,18 @@ store state for resources managed with AzAPI.
 3. An authorized reviewer approves that exact plan for that environment. That approval is
    deployment authorization; automatic integrity, branch, staleness and safety checks may
    still block deployment but must not silently replace the plan or require a second manual
-   approval for the same plan.
+   approval for the same plan. A native approval by itself does not identify a plan digest.
+   Record a digest-bearing reviewer decision, authenticate the approval and its relationship
+   to the plan run, and verify those bindings before enabling deployment.
 4. After the required branch transition, the deployment pipeline retrieves the exact
    approved run's artifact, verifies its digest and that the approved content matches the
    promoted revision and target, and applies that saved file. If merge content differs,
    the plan is stale, or any verification fails, stop and obtain a new plan and approval.
    Do not rely on a separately generated post-merge plan as if it were the reviewed one.
-5. Use locking and serialize operations per state. Preserve compatible Terraform/provider
+5. Use a protected Azure DevOps exclusive lock with sequential behavior per state and retain
+   Terraform backend locking. Protect the lock configuration outside PR-controlled YAML and
+   include verification under the same lock. Neither lock covers out-of-band Azure changes.
+   Preserve compatible Terraform/provider
    versions and an appropriately protected execution environment between plan and apply.
    Drift outside Terraform may not invalidate a saved plan. Before apply, use read-only
    refresh/comparison against the approved plan's baseline for the relevant resources;
@@ -294,7 +318,10 @@ store state for resources managed with AzAPI.
    and target state. Automatically run a no-change verification plan afterward and record
    the result. Block later applies while any event is unverified or its evidence cannot be
    trusted, including after an interrupted run. Verification does not ask for a second
-   approval of the same import plan.
+   approval of the same import plan. Native artifacts are a candidate ledger only if
+   protected retention, complete history, deletion detection and recovery are verified;
+   otherwise use a minimal protected ledger that meets those requirements. Do not enable
+   applies until the selected mechanism is demonstrated fail-closed.
 
 For recovery confidence, retain required configuration, protected inputs and state recovery
 information outside Git, and identify workload data and external dependencies separately.
@@ -342,8 +369,10 @@ each root must use a distinct verified key in the existing backend.
 
 ## Complexity Tracking
 
-The v3.0.0 constitution amendment permits the existing broad roles of `fabric-sc` for this
-feature only, subject to the required maintainer review.
+Constitution v4.0.0 retains the exception permitting the existing broad roles of `fabric-sc`
+for this feature only, subject to the required maintainer review.
 Its observed roles are documented in `pipelines\README.md`; no role changes or pipeline
 authorization have been made. Deployment and import remain blocked until the other
-prerequisites in the Constitution Check are resolved.
+prerequisites in the Constitution Check are resolved. Existing custom scripts and the old
+AzAPI pilot require review for the revised design; this document does not delete or replace
+them, and built-in controls must not be assumed to bind approvals to an artifact digest.

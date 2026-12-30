@@ -68,4 +68,20 @@ Describe 'Workload plan safety' {
         $change.change.importing=@{id='/subscriptions/s/resourceGroups/other/providers/Example/things/a'}
         (Test-PlanOwnership -Plan @{resource_changes=@($change)} -StackName 'workload' -OwnershipRecords @($script:record) -OwnershipComplete).allowed | Should Be $false
     }
+    It 'enforces ownership for AzureRM changes without relying on provider-specific fields' {
+        $change=@{address='azurerm_storage_account.workload';mode='managed';change=@{actions=@('delete');before=@{id=$script:id};after=$null}}
+        $plan=@{resource_changes=@($change)}
+        (Test-PlanOwnership -Plan $plan -StackName 'workload' -OwnershipRecords @($script:record) -OwnershipComplete).allowed | Should Be $true
+        foreach($record in @(
+            @{id=$script:id;owner='shared';classification='verified';protected=$true},
+            @{id=$script:id;owner='other';classification='verified';protected=$false},
+            @{id=$script:id;owner='workload';classification='unresolved';protected=$false}
+        )) { (Test-PlanOwnership -Plan $plan -StackName 'workload' -OwnershipRecords @($record) -OwnershipComplete).allowed | Should Be $false }
+        (Test-PlanOwnership -Plan $plan -StackName 'workload' -OwnershipRecords @($script:record)).allowed | Should Be $false
+    }
+    It 'rejects a group deletion with foreign contents even when the approved scope is otherwise complete' {
+        $group='/subscriptions/s/resourceGroups/rg'
+        $foreign='/subscriptions/s/resourceGroups/other/providers/Microsoft.Network/virtualNetworks/shared'
+        (Test-GroupDeletion -GroupId $group -ListedResources @($script:id,$foreign) -ApprovedResourceIds @($script:id) -DependenciesComplete -InventoryComplete).allowed | Should Be $false
+    }
 }

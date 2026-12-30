@@ -1,12 +1,12 @@
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-dashboard-pilot-plan.ps1')
+. (Join-Path $PSScriptRoot 'fixtures\legacy-dashboard.ps1')
 
 Describe 'Dashboard pilot plan orchestration' {
     BeforeEach {
         $case=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'));[void](New-Item -ItemType Directory -Path $case)
         $script:root=Join-Path $case 'root';$script:private=Join-Path $case 'private'
         [void](New-Item -ItemType Directory -Path $script:root);[void](New-Item -ItemType Directory -Path $script:private)
-        $source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
-        foreach($file in @('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl')){Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $script:root $file)}
+        New-LegacyDashboardFixture -Destination $script:root
         $script:template=Join-Path $script:private 'input.json';[IO.File]::WriteAllText($script:template,'{"synthetic":true}')
         $script:sub='00000000-0000-0000-0000-000000000001';$script:group="/subscriptions/$script:sub/resourceGroups/dashboards"
         $script:dashboard="$script:group/providers/Microsoft.Portal/dashboards/7618d74a-144e-4c58-a008-468223e78176"

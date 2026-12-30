@@ -8,6 +8,9 @@
 
 **Input**: User description: "Build the Terraform foundation for managing Azure infrastructure in separate stacks. Make it possible to import one low-risk pilot workload without changing it and to destroy and recreate a disposable workload without affecting shared infrastructure"
 
+**Revision**: Use Azure Export for Terraform (formerly Terrafy) as the starting point for
+existing resources and favor built-in controls over unnecessary custom automation.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### First Milestone - Inventory the Subscription and Define Stacks (Priority: P1)
@@ -68,9 +71,9 @@ are outside the workload's change set.
    `terraform-rg` and the `tf-state-container` blob container without provisioning
    another backend or modifying existing state.
 6. **Given** an Azure resource is brought under the foundation, **When** its Terraform
-   configuration is selected, **Then** it uses the Microsoft AzAPI provider and a
-   compatible Azure Verified Module when it supports the resource and its lifecycle and
-   import requirements, without silently substituting the HashiCorp AzureRM provider.
+   configuration is selected, **Then** existing resources start with a reviewed,
+   isolated HCL-only export, AzureRM is preferred, and direct generated configuration is
+   permitted without requiring conversion to a module.
 7. **Given** a pull request changes Terraform-managed infrastructure, **When** CI runs,
    **Then** Azure DevOps generates a saved plan for each affected stack and target
    environment, with the metadata needed to review and approve that exact plan.
@@ -84,6 +87,8 @@ are outside the workload's change set.
     dependencies and a new shared state key are verified, **Then** a reviewed import-only
     plan can bring it into its shared stack without changing the Azure resource; a fresh
     no-change plan is recorded before further applies to that stack.
+11. **Given** built-in Azure DevOps controls can satisfy a required gate, **When** the
+    pipeline is designed, **Then** those controls are preferred to custom automation.
 
 ---
 
@@ -96,8 +101,8 @@ against a real workload safely.
 **Why this priority**: A no-change pilot proves the ownership boundary before broader
 workload adoption.
 
-**Independent Test**: Import the selected pilot and review the resulting plan. Confirm it
-proposes zero creates, updates, or deletes for the pilot before any apply is permitted.
+**Independent Test**: Review an import-only plan for the selected pilot, apply that exact
+approved plan, and verify a subsequent plan reports no changes before any later apply.
 
 **Acceptance Scenarios**:
 
@@ -105,7 +110,10 @@ proposes zero creates, updates, or deletes for the pilot before any apply is per
    the pilot is imported into its workload boundary, **Then** its Azure resources are not
    created, replaced, updated, or deleted.
 2. **Given** the import is complete, **When** the verification plan is reviewed, **Then**
-   it reports no changes for the pilot and no apply is allowed if the plan proposes any.
+   it reports no changes for the pilot and no subsequent apply is allowed if it proposes any.
+3. **Given** the pilot is not already managed by another state, **When** adoption starts,
+   **Then** an isolated HCL-only export is reviewed and sanitized before it is committed;
+   unsupported resources require a documented, reviewed alternative.
 
 ---
 
@@ -131,7 +139,9 @@ workload; verify the workload is restored and protected shared resources are unc
 ### Edge Cases
 
 - If a post-import plan proposes any pilot resource change, the import is not complete and
-  no apply proceeds until the discrepancy is resolved and a no-change plan is obtained.
+  no subsequent apply proceeds until the discrepancy is resolved and a no-change plan is obtained.
+- If an export omits or cannot represent a required resource or its dependencies, adoption
+  remains blocked until the omission and an alternative are reviewed.
 - If workload teardown includes a shared resource, networking, DNS, Bastion, Fabric-LAW,
   policies, or the state backend, the teardown must be stopped before execution.
 - If a workload depends on shared infrastructure, that dependency remains owned by the
@@ -156,7 +166,7 @@ workload; verify the workload is restored and protected shared resources are unc
 - **FR-003**: The foundation MUST support importing one selected low-risk existing pilot
   workload without creating, replacing, updating, or deleting its Azure resources.
 - **FR-004**: After pilot import, a verification plan MUST report zero proposed changes
-  before the import is accepted or any apply is allowed.
+  before the import is accepted or any subsequent apply is allowed.
 - **FR-005**: A disposable workload MUST be destroyable and recreatable without changing
   shared infrastructure.
 - **FR-006**: Workload teardown MUST NOT destroy shared networking, DNS, Bastion,
@@ -176,12 +186,12 @@ workload; verify the workload is restored and protected shared resources are unc
   document lifecycle ownership, cross-stack dependencies, and adoption order, and
   record resources whose ownership is external, provider-managed, or unresolved.
   Unresolved resources MUST NOT be imported or included in a destroy plan.
-- **FR-012**: The foundation MUST use Microsoft AzAPI as its Azure resource provider
-  and use Azure Verified Modules when they support the resource and its lifecycle and
-  import requirements. Module provider dependencies MUST be checked before adoption.
-  If no compatible module exists, a direct AzAPI resource may be used. Introducing the
-  HashiCorp AzureRM resource provider requires explicit user approval; the existing Azure
-  Storage backend is unaffected by this provider choice.
+- **FR-012**: Exported resources SHOULD use AzureRM for consistency; use of another provider
+  MUST be justified and reviewed. AzAPI MAY be used when AzureRM lacks required support or
+  to maintain existing AzAPI configurations. Direct generated resources MAY be retained
+  for adoption without conversion to Azure Verified Modules. Other configurations MUST use
+  compatible modules when they satisfy the resource and lifecycle requirements; otherwise,
+  direct resources MAY be used. Module provider dependencies MUST be checked before adoption.
 - **FR-013**: For every pull request changing Terraform-managed infrastructure, Azure
   DevOps CI MUST generate a saved plan for each affected stack and target environment.
   Each access-controlled review record MUST identify the source revision, stack, target
@@ -221,6 +231,13 @@ workload; verify the workload is restored and protected shared resources are unc
   for each import and block subsequent applies for the affected stack until that import is
   verified. Workload safety and current resource-group contents MUST be checked immediately
   before applicable deployment; detected drift or unverifiable freshness MUST block apply.
+- **FR-021**: Adoption of existing resources MUST begin with Azure Export for Terraform
+  (`aztfexport`, formerly Terrafy) in HCL-only mode in an isolated directory. The exported
+  configuration MUST be reviewed and sanitized before committing; unsupported resources
+  MUST have documented, reviewed alternatives. Discovery MUST NOT modify existing state.
+- **FR-022**: Azure DevOps built-in controls MUST be preferred over custom automation when
+  they satisfy the required review, authorization, integrity and safety gates. Replacing
+  existing automation MUST NOT waive those gates or authorize deployment by itself.
 
 ### Key Entities *(include if data involved)*
 
@@ -255,13 +272,16 @@ workload; verify the workload is restored and protected shared resources are unc
   for in the reviewed stack map or an explicit exception or unresolved list. Every
   proposed stack has a unique state key; the pilot has no unresolved dependencies or
   ownership conflicts before import.
-- **SC-007**: For each infrastructure pull request, 100% of affected stack/environment
-  pairs have a CI-generated saved plan and complete review record; deployment is blocked
+- **SC-007**: For each infrastructure change, 100% of affected stack/environment pairs
+  have a saved plan and complete review record; deployment is blocked
   when the approved artifact, target, promoted content, or freshness cannot be verified.
 - **SC-008**: 100% of discovered Log Analytics workspaces appear in the proposed
   `shared-observability` stack, with unresolved adoption gates identified.
 - **SC-009**: One approved shared-resource pilot is imported into a distinct new shared
   state with no Azure resource changes and a recorded no-change verification plan.
+- **SC-010**: For both existing-resource pilots, 100% of selected resources have a reviewed
+  configuration from an isolated export or a documented, reviewed alternative before
+  import; no existing state is changed during discovery.
 
 ## Assumptions
 

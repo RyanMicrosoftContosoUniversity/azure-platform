@@ -1,5 +1,60 @@
 # Azure DevOps connection and trust requirements
 
+## Export-first control decisions
+
+These are reuse or replacement decisions, not evidence that a control is wired or safe to
+enable. Prefer protected Azure DevOps resources, approvals, artifacts and sequential locks
+where they satisfy the contract. Keep existing code and its tests until an equivalent
+replacement is verified; do not treat native approval status as a plan-digest binding.
+
+| Control and existing helpers (`scripts\ci` unless noted) | Decision |
+| --- | --- |
+| `scripts\inventory\get-inventory.ps1`, `get-stack-map.ps1`, `get-dependencies.ps1`, `test-state-ownership.ps1` | Reuse for read-only discovery and fail-closed ownership review; gaps and opaque identities remain blockers. |
+| `validate-terraform.ps1`, `test-repository-content.ps1`, `get-affected-stacks.ps1`, `test-provider-dependencies.ps1` | Reuse or adapt for reviewed locks and AzureRM-first exports; keep credential-free validation separate. |
+| `assert-trusted-revision.ps1`, `test-trusted-revision.ps1`, `github-checkout-token.ps1`, `get-merged-revision.ps1`, `test-pilot-review-authorization.ps1` | Use protected Azure DevOps connection and permissions where applicable; adapt authenticated exact-revision and reviewer checks where native checks cannot establish them. Caller-supplied flags are not authenticated evidence. |
+| `get-backend-key-listing.ps1`, `get-backend-state-fingerprint.ps1`, `test-backend-key.ps1`, `unrelated-backend-blobs.ps1` | Reuse and consolidate only after trusted read-only collection and complete location coverage are demonstrated; never modify pre-existing state. |
+| `get-plan-freshness-observation.ps1`, `invoke-observed-plan.ps1`, `test-plan-freshness.ps1`, `read-approved-baseline.ps1` | Adapt or consolidate for the protected read-only baseline comparison; existing completeness flags do not prove scope. |
+| `invoke-terraform-saved-plan.ps1`, `read-terraform-plan.ps1`, `write-plan-metadata.ps1`, `test-approved-plan.ps1` | Reuse or adapt the exact-plan, digest and rendering checks; native artifacts and approvals are candidates only when their authenticated run and digest bindings are proven. |
+| `invoke-approved-deployment.ps1`, `invoke-workload-deployment.ps1`, `test-deployment-preflight.ps1` | Prefer native sequential per-state locking and protected environment controls; retain or consolidate predicates for uncovered checks. Existing injected callbacks are not a durable lock or ledger. |
+| `test-import-only-plan.ps1`, `test-pilot-import-plan.ps1`, `test-shared-import-plan.ps1`, `test-post-import-plan.ps1`, `test-post-import-verification.ps1` | Reuse or adapt provider-neutral import and verification checks; a protected durable ledger and trusted automatic verification are still required. |
+| `test-plan-ownership.ps1`, `test-group-deletion.ps1`, `get-resource-group-contents.ps1`, `get-shared-resource-observations.ps1`, `test-shared-infrastructure.ps1`, `test-fabric-telemetry-baseline.ps1` | Adapt for exported AzureRM resources and trusted current observations; keep fail-closed shared, dependency, telemetry and group-deletion gates. |
+| `export-reviewed-dashboard.ps1`, `inspect-dashboard-providers.ps1`, `invoke-dashboard-pilot-plan.ps1`, `test-reviewed-dashboard-source.ps1`, `get-recreation-preview.ps1`, `get-reviewed-preview.ps1` | Replace or adapt dashboard-specific AzAPI assumptions after the HCL-only export is reviewed; retain old code and tests until equivalent export-first behavior is verified. |
+
+The paired suites under `tests\ci` and `tests\inventory` remain regression coverage for
+these controls. Revise them with each replacement and remove obsolete tests only alongside
+verified replacement coverage. `terraform-validation.yml` remains the credential-free
+draft; `terraform-plan.yml` remains deliberately stopped before Azure authentication.
+No deployment pipeline is implemented or authorized.
+
+Read-only discovery found ready GitHub and `fabric-sc` service connections, but no
+registered Terraform pipeline. The current GitHub identity has repository `READ` access;
+its branch-protection lookup returned HTTP 404, which does not establish whether protection
+exists. Maintainer review of constitution v4.0.0, GitHub revision-review access and the
+required protected Azure DevOps resources remain unverified. These are blockers to the
+trusted path, not permissions to weaken or bypass it.
+
+A read-only checks-configuration query found one approval check on the existing
+`Fabric-Prod` environment and no checks on the existing `production` environment. Neither
+showed an exclusive-lock check in that query. The query does not establish reviewer
+authority, artifact-digest binding, resource permissions, a per-state lock or approval to
+reuse either environment. Do not treat either environment as a completed deployment gate.
+
+For the import ledger, the owner selected a new dedicated container in the existing
+`terraformsaeheus2` account, separate from `tf-state-container`. This is a proposed record
+store, not another Terraform state backend. The existing account has blob and container
+soft delete, but those settings alone do not prove complete, tamper-resistant history.
+Container-level immutable storage is a candidate: Microsoft documents support for
+hierarchical-namespace accounts, but an unlocked policy does not provide delete
+protection and records can be deleted after retention expires. The authorized retention
+requirement is the lifetime of each managed stack. A container-level event-based hold is
+one candidate for an unknown duration, but can be cleared by an authorized identity. A
+time-based policy requires a verified renewal strategy and must not expire during the
+stack's lifetime. Policy administration, independent deletion detection, writer permissions
+and recovery remain to be designed and verified; in particular, `fabric-sc` has broad
+existing permissions and must not be assumed unable to alter the store or its policy.
+Do not create the container or lock a policy as a substitute for those gates or a reviewed
+deployment. See [Microsoft's immutable storage guidance](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview).
+
 The GitHub repository must be connected to the selected Azure DevOps `Fabric` project before the pipeline
 can run. The repository and Azure DevOps owners must approve the connection, protected
 pipeline definitions, trusted agent pool, artifact permissions, service connections,
@@ -103,7 +158,7 @@ approves it; avoid account-key fallback.
 The owner directed this implementation to reuse the existing `fabric-sc` connection. It is the proposed
 connection: read-only discovery found subscription-level Contributor and RBAC Administrator
 assignments and a direct Blob Data Contributor role covering the state container. Effective
-access remains unverified. The constitution v3.0.0 amendment permits these existing roles
+access remains unverified. The constitution v4.0.0 permits these existing roles
 for this feature only, subject to its required maintainer review; record the exception in
 review and do not claim least-privilege access. The connection is
 not authorized for the new pipeline by this document, and its broad permissions must not be

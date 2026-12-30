@@ -25,6 +25,9 @@ steps:
       & chmod +x (Join-Path $directory 'terraform')
       if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare Terraform.' }
       $env:PATH = "$directory`:$env:PATH"
+      . '$(Build.SourcesDirectory)/scripts/ci/test-repository-content.ps1'
+      $contentCheck = Test-RepositoryContent -RepositoryRoot '$(Build.SourcesDirectory)'
+      if (-not $contentCheck.allowed) { throw 'Tracked repository content requires review.' }
       & '$(Build.SourcesDirectory)/scripts/ci/validate-terraform.ps1'
     displayName: Credential-free Terraform validation
     env:

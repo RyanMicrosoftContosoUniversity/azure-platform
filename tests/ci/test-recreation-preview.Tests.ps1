@@ -1,12 +1,12 @@
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\get-recreation-preview.ps1')
 . (Join-Path $PSScriptRoot '..\..\scripts\ci\test-approved-plan.ps1')
+. (Join-Path $PSScriptRoot 'fixtures\legacy-dashboard.ps1')
 
 Describe 'Isolated recreation preview' {
     BeforeEach {
         $script:source=Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path $script:source)
-        $original=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
-        foreach($file in @('main.tf','variables.tf','.terraform.lock.hcl')) {Copy-Item -LiteralPath (Join-Path $original $file) -Destination (Join-Path $script:source $file)}
+        New-LegacyDashboardFixture -Destination $script:source
     }
     It 'plans creation with synthetic inputs and excludes source imports without Azure access' {
         [IO.File]::WriteAllText((Join-Path $script:source 'imports.tf'),'this is deliberately invalid HCL')
