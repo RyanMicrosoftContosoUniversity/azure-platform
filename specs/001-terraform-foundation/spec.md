@@ -194,8 +194,9 @@ workload; verify the workload is restored and protected shared resources are unc
   environment. Approval of the exact plan authorizes deployment after the required merge
   without a second approval for that same plan.
 - **FR-015**: Azure-authenticated pipeline identities MUST use managed identity or OpenID
-  Connect with least-privilege permissions. Untrusted pull request code MUST NOT receive
-  deployment-capable credentials; if trusted planning is unavailable, deployment MUST stop.
+  Connect with least-privilege permissions, except for the scoped `fabric-sc` exception in
+  constitution principle VII. Untrusted pull request code MUST NOT receive deployment-capable
+  credentials; if trusted planning is unavailable, deployment MUST stop.
 - **FR-016**: If subscription vending is introduced later, each request MUST be traceable,
   validated and approved before provisioning and have a dedicated, reviewed, secret-free
   parameter file. Pull request validation MUST check its parameters. Each workload landing

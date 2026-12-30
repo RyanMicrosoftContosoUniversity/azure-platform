@@ -1,0 +1,17 @@
+.git/
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfplan.*
+.plans/
+*.tfvars
+*.tfvars.json
+*.tfbackend
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+*.private.json

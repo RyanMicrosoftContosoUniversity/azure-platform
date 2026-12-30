@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-Version change: 1.5.0 -> 2.0.0 (MAJOR: feature PRs may target production)
-Modified principles: III. Require a Reviewed Plan Before Apply
+Version change: 2.0.0 -> 3.0.0 (MAJOR: scoped exception to least privilege)
+Modified principles: VII. Deploy Through Azure DevOps Pipelines
 Added principles: None
 Added sections: None
 Removed sections: None
@@ -65,9 +65,15 @@ All deployments MUST be executed by Azure DevOps pipelines; manual or local depl
 and deployment through other systems MUST NOT be used. Pipelines executing Terraform
 applies MUST deploy the exact approved plan for the approved target environment, in
 accordance with Principle III. Pipeline identities authenticating to Azure MUST use managed
-identity or OpenID Connect and have only the permissions required for their tasks. Untrusted
-pull request code MUST NOT receive deployment-capable credentials. This provides a
-consistent, auditable deployment path.
+identity or OpenID Connect and, except as specified below, MUST have only the permissions
+required for their tasks. Untrusted pull request code MUST NOT receive deployment-capable
+credentials. This provides a consistent, auditable deployment path.
+
+For the Terraform foundation feature in `RyanMicrosoftContosoUniversity/azure-platform`
+only, the existing `fabric-sc` service connection in the Azure DevOps `Fabric` project MAY
+be used despite its existing subscription-level Contributor and RBAC Administrator roles.
+This exception does not authorize adding or expanding permissions, applies to no other
+service connection or feature, and does not waive any other principle or deployment gate.
 
 ### VIII. Use AzAPI and Compatible Azure Verified Modules
 Terraform configurations MUST use Microsoft's AzAPI provider to manage Azure resources.
@@ -118,4 +124,4 @@ PATCH for clarifications and non-semantic refinements. Compliance MUST be review
 each Terraform change, and the reviewed-plan and post-import no-change requirements MUST
 be verified before apply.
 
-**Version**: 2.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-29
+**Version**: 3.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-29

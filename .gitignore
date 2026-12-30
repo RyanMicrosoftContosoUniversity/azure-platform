@@ -8,6 +8,7 @@ crash.*.log
 
 # Saved plans (use a .tfplan extension or save them under .plans/)
 *.tfplan
+*.tfplan.*
 .plans/
 
 # Local inputs and backend configuration
@@ -17,6 +18,11 @@ crash.*.log
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
 
 # Local Terraform overrides
 override.tf

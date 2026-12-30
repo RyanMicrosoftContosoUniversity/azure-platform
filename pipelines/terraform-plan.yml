@@ -1,0 +1,95 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: pullRequestNumber
+    type: number
+    default: 0
+  - name: commit
+    type: string
+    default: unset
+  - name: targetBranch
+    type: string
+    default: develop
+  - name: targetEnvironment
+    type: string
+    default: unset
+  - name: recreationPreview
+    type: boolean
+    default: false
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    persistCredentials: true
+
+  - task: DownloadSecureFile@1
+    name: trustPolicy
+    inputs:
+      secureFile: terraform-foundation-trust-policy.json
+
+  - pwsh: |
+      $ErrorActionPreference = 'Stop'
+      $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+      if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+          $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+          $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
+          $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
+        throw 'Protected pipeline trust policy rejected the requested target.'
+      }
+      . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+      try {
+        $reviewToken = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+        $env:GH_REVIEW_TOKEN = $reviewToken
+        & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/assert-trusted-revision.ps1') `
+          -Repository $policy.repository `
+          -PullRequestNumber ([int]$env:PR_NUMBER) `
+          -ExpectedCommit $env:PR_COMMIT `
+          -RequiredBase $env:TARGET_BRANCH `
+          -TrustedReviewers @($policy.trustedReviewers)
+        if ($env:RECREATION_PREVIEW -ieq 'true') {
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/get-reviewed-preview.ps1')
+          $preview = Get-ReviewedDashboardPreview -Repository $policy.repository -Commit $env:PR_COMMIT -Token $reviewToken
+          if ($preview.available) { Write-Host 'Synthetic recreation preview: two resources would be created.' }
+          else { Write-Host 'Synthetic recreation preview unavailable for this revision.' }
+        }
+      } finally {
+        $reviewToken = $null
+        Remove-Item Env:GH_REVIEW_TOKEN -ErrorAction SilentlyContinue
+        Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+      }
+      $required = @('run-trusted-plan.ps1', 'test-backend-key.ps1', 'test-plan-ownership.ps1', 'test-provider-dependencies.ps1')
+      foreach ($file in $required) {
+        if (-not (Test-Path -LiteralPath (Join-Path $env:BUILD_SOURCESDIRECTORY "scripts/ci/$file"))) {
+          throw 'Trusted planning safety checks are not yet available.'
+        }
+      }
+      throw 'Trusted planning remains disabled until its protected controls are verified.'
+    displayName: Verify reviewed revision and protected policy
+    env:
+      PR_NUMBER: ${{ parameters.pullRequestNumber }}
+      PR_COMMIT: ${{ parameters.commit }}
+      TARGET_BRANCH: ${{ parameters.targetBranch }}
+      TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+      RECREATION_PREVIEW: ${{ parameters.recreationPreview }}
+      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+
+  - task: AzureCLI@2
+    displayName: Generate protected Terraform plans
+    inputs:
+      azureSubscription: fabric-sc
+      scriptType: pscore
+      scriptLocation: inlineScript
+      inlineScript: |
+        & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/run-trusted-plan.ps1') `
+          -PullRequestNumber ([int]$env:PR_NUMBER) `
+          -Commit $env:PR_COMMIT `
+          -TargetEnvironment $env:TARGET_ENVIRONMENT `
+          -TrustPolicyPath $env:TRUST_POLICY_PATH
+    env:
+      PR_NUMBER: ${{ parameters.pullRequestNumber }}
+      PR_COMMIT: ${{ parameters.commit }}
+      TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)

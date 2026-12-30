@@ -5,21 +5,24 @@
 - An eligible infrastructure PR identifies the exact revision, stack, state identity and
   target environment. Feature PRs may target production; feature and release PRs identify
   their target. The current subscription is production. The connection is configured later.
-- The trusted plan job emits a saved plan, readable rendering and metadata tying the plan
-  digest to the run, PR revision/tree, stack, state and environment. Plan artifacts,
+- The trusted plan job emits a saved plan, readable rendering, freshness baseline and
+  metadata tying their digests to the run, PR revision/tree, stack, state and environment. Plan artifacts,
   renderings, execution context and logs are access-controlled and kept out of Git.
 - A stack requiring private inputs receives them only in trusted jobs from approved
   protected storage. Bind the input identity or digest to the review record without
   exposing its contents; provide the compatible input and execution context for apply.
 - The authorized reviewer sees the rendering and metadata, and approves that exact plan
-  for that environment. Approval also authorizes its deployment, not a different plan or
-  environment.
+  and baseline for that environment. Approval also authorizes its deployment, not a
+  different plan, baseline or environment.
 
 ## Required Checks
 
 - Untrusted PR code has no access to secrets, private inputs or deployment-capable
   credentials. Protected pipeline definitions and service connections restrict planning
   access to explicitly trusted revisions and code; branch names alone do not confer trust.
+  Before planning, authenticate GitHub review evidence and require an authorized code
+  review of the exact PR revision. A changed revision requires a new code review. This
+  code review is separate from the subsequent approval of the generated plan.
 - Apply runs only in Azure DevOps and downloads the exact approved run's artifact, never
   an unqualified latest artifact. It verifies the plan digest, approved identity, target
   and promoted revision/tree before execution.

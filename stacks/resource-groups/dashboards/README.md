@@ -9,6 +9,10 @@ properties must still be checked in a real no-change plan before adoption. Only 
 provider's `schema_validation_enabled` setting is ignored to avoid an import-time drift;
 dashboard property changes remain visible in plans.
 
+Terraform is pinned to 1.13.4 and AzAPI to 2.14.0; the committed provider lock selects
+AzAPI 2.14.0. The backend key remains intentionally unspecified. No draft correction or
+backend initialization is required for the initial review.
+
 The dashboard template contains resource references and is not committed to this public
 repository. Supply its protected location using `dashboard_template_path`, and supply
 `subscription_id` separately. A local captured copy is ignored by Git; the template must

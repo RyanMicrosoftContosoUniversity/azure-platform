@@ -71,12 +71,14 @@ entries are observations, not separate managed resources.
 | III. Reviewed plan | PASS for design: Azure DevOps CI generates a protected plan per affected stack/environment; approval binds the revision, state, run and digest to the exact deployment. |
 | IV. No-change import | PASS for design: import is conditional on ownership checks and followed by a zero-change plan before any subsequent apply. |
 | V. Shared protection | PASS for design: protected resources are excluded from workload ownership and destruction; enforce fail-closed plan checks. |
-| VI. GitFlow | PASS for design: current feature branch descends from the commit currently at remote `develop`; merge via reviewed PR. |
-| VII. Azure DevOps | PASS for design: all deployments use Azure DevOps; Azure identities use least-privilege managed identity or OIDC, without deployment credentials for untrusted PR code. |
+| VI. GitFlow | PASS for branch ancestry at review: `feature/terraform-foundation` descended from remote `develop`; recheck and merge via a reviewed PR. |
+| VII. Azure DevOps | The v3.0.0 amendment permits this feature to use the existing `fabric-sc` roles as a scoped exception, subject to the constitution's required maintainer review. Verify authentication, effective access and protected pipeline controls before use; keep untrusted PR code away from deployment credentials. |
 | VIII. AzAPI and AVM | PASS for design: AzAPI is the resource provider; use modules meeting resource, lifecycle and import requirements and inspect their dependencies. |
 | IX. Subscription vending | NOT APPLICABLE to this feature: no subscriptions are vended; any later vending implementation must satisfy the conditional controls in the spec. |
 
-**Phase 1 re-check**: Design gates remain satisfied; the actual pilot import is not yet
+**Phase 1 re-check**: Subject to required maintainer review, constitution v3.0.0 permits
+the existing `fabric-sc` roles for this feature only; it does not authorize new permissions.
+The actual pilot import is not yet
 approved or performed. The selected dashboard root has been drafted and tested against
 a temporary isolated local state, not the target backend. The current identity can now
 read the existing container; checks there found no matching pilot resource IDs in five
@@ -209,6 +211,17 @@ store state for resources managed with AzAPI.
 
 ### Inventory Findings and Gaps
 
+- A later read-only refresh reconciled 1,174 current or previously discovered records
+  against the decided private map and generated 83 distinct proposed keys. Twenty-seven
+  prior records were not present in the refreshed scope and remain unresolved; 51 groups
+  have mixed shared/workload proposals, and four workspace records remain on hold.
+  Inherited or built-in controls and provider-specific child and data-plane coverage still
+  require review. The proposed keys have not been checked against all existing states.
+  None of these classifications authorizes import or teardown.
+- The dashboard review found one resource in its group through both Resource Graph and a
+  scoped ARM listing. Scoped role, policy and lock listings and dependency clues are held
+  in the private review record. The owner, inherited controls, other state locations,
+  current key availability and durable protected template access remain unverified.
 - Resource Graph and ARM both reported 80 resource groups. An initial ARM-only disk
   disappeared from the discrepancy on refresh, when every ARM-listed resource was in
   the Resource Graph snapshot. Fourteen resource identities changed in a likely
@@ -241,13 +254,16 @@ store state for resources managed with AzAPI.
 
 ### Azure DevOps Plan and Approval Flow
 
-1. Connect the GitHub repository to Azure DevOps when the owner is ready. Protect pipeline
+1. Connect the GitHub repository to the selected Azure DevOps `Fabric` project when the owner is ready. Protect pipeline
    definitions, service connections, environments, agent pools and artifact access. Use
-   least-privilege managed identity or OIDC for Azure authentication; untrusted PR code
+   managed identity or OIDC for Azure authentication, with least privilege except for the
+   scoped `fabric-sc` exception in constitution principle VII; untrusted PR code
    must not receive secrets or deployment-capable credentials. Use a protected, trusted
    planning path with protected pipeline definitions and service connections, allowing
    credentials and private inputs only for explicitly trusted code and revisions; do not
-   trust a branch name alone. Run untrusted PR validation without them. If a PR cannot be
+   trust a branch name alone. An authenticated GitHub code review of the exact PR revision
+   establishes trust before planning; a changed revision requires a new code review. This
+   is separate from review of the resulting plan. Run untrusted PR validation without them. If a PR cannot be
    safely planned, block it rather than bypassing CI or exposing credentials to untrusted code.
 2. On every PR changing Terraform-managed infrastructure, Azure DevOps CI runs validation
    and generates a saved plan for each affected stack and target environment. Feature PRs
@@ -326,5 +342,8 @@ each root must use a distinct verified key in the existing backend.
 
 ## Complexity Tracking
 
-No constitution violations are proposed. Deployment and import remain blocked until the
-execution prerequisites in the Constitution Check are met.
+The v3.0.0 constitution amendment permits the existing broad roles of `fabric-sc` for this
+feature only, subject to the required maintainer review.
+Its observed roles are documented in `pipelines\README.md`; no role changes or pipeline
+authorization have been made. Deployment and import remain blocked until the other
+prerequisites in the Constitution Check are resolved.
