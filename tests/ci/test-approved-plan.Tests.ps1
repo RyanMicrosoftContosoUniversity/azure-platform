@@ -74,4 +74,10 @@ Describe 'Approved plan verification' {
             (Test-ApprovedPlan -PlanPath $script:planFile -RenderingPath $script:renderingFile -PlanMetadata $plan -Approval $approval -Evidence $evidence -RequiredBranch 'develop').allowed | Should Be $false
         }
     }
+    It 'binds an export scope digest when present' {
+        $script:plan.scopeDigest=('d'*64);$script:approval.scopeDigest=('d'*64);$script:evidence.scopeDigest=('d'*64)
+        (Test-ApprovedPlan -PlanPath $script:planFile -RenderingPath $script:renderingFile -PlanMetadata $script:plan -Approval $script:approval -Evidence $script:evidence -RequiredBranch 'develop').allowed | Should Be $true
+        $script:evidence.scopeDigest=('e'*64)
+        (Test-ApprovedPlan -PlanPath $script:planFile -RenderingPath $script:renderingFile -PlanMetadata $script:plan -Approval $script:approval -Evidence $script:evidence -RequiredBranch 'develop').allowed | Should Be $false
+    }
 }

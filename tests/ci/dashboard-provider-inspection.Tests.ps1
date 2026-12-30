@@ -24,4 +24,15 @@ Describe 'Dashboard provider inspection' {
             $script:invoked | Should Be $false
         } finally {Remove-Item Function:\terraform -ErrorAction SilentlyContinue}
     }
+    It 'inspects an explicitly hash-bound AzureRM export without Azure credentials' {
+        Get-ChildItem -LiteralPath $script:root -Force | Remove-Item -Force
+        $source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards';$hashes=@{}
+        foreach($file in @('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl','dashboard-properties.json')){
+            Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $script:root $file)
+            $hashes[$file]=(Get-FileHash (Join-Path $script:root $file) -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+        (Invoke-DashboardProviderInspection -Root $script:root -ScratchRoot $TestDrive -ExportSourceHashes $hashes).allowed | Should Be $true
+        [IO.File]::AppendAllText((Join-Path $script:root 'dashboard-properties.json'),' ')
+        (Invoke-DashboardProviderInspection -Root $script:root -ScratchRoot $TestDrive -ExportSourceHashes $hashes).allowed | Should Be $false
+    }
 }

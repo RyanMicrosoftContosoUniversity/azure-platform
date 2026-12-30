@@ -49,7 +49,7 @@ function Get-FoundationStackMap {
         $stack = $null
         $classification = 'proposed'
         $reason = 'Candidate only; owner, lifecycle, dependencies and state membership require review.'
-        if ($normalized -match '^/subscriptions/[^/]+/resourcegroups/terraform-rg$' -or $normalized -match '^/subscriptions/[^/]+/resourcegroups/terraform-rg/providers/microsoft\.storage/storageaccounts/terraformsaeheus2(?:/|$)') {
+        if ($normalized -match '^/subscriptions/[^/]+/resourcegroups/terraform-foundation-rg(?:/|$)' -or $normalized -match '^/subscriptions/[^/]+/resourcegroups/terraform-rg$' -or $normalized -match '^/subscriptions/[^/]+/resourcegroups/terraform-rg/providers/microsoft\.storage/storageaccounts/terraformsaeheus2(?:/|$)') {
             $classification = 'external'
             $reason = 'Existing state backend or its containing resource group is protected.'
         } elseif ($assignments.ContainsKey($normalized) -and $assignments[$normalized].Count -gt 1) {

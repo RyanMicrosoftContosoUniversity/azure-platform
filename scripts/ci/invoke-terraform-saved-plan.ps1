@@ -49,7 +49,7 @@ function Invoke-TerraformSavedPlan {
         $env:TF_DATA_DIR=$dataPath;$env:TF_CLI_CONFIG_FILE=$config
         $version=@(& terraform version -json 2>&1)
         if($LASTEXITCODE -ne 0 -or (($version -join "`n") | ConvertFrom-Json -ErrorAction Stop).terraform_version -cne '1.13.4'){throw 'Terraform version mismatch.'}
-        $null=@(& terraform "-chdir=$rootPath" init '-input=false' '-lockfile=readonly' '-reconfigure' '-no-color' '-backend-config=resource_group_name=terraform-rg' '-backend-config=storage_account_name=terraformsaeheus2' '-backend-config=container_name=tf-state-container' "-backend-config=key=$($Backend.key)" '-backend-config=use_azuread_auth=true' 2>&1)
+        $null=@(& terraform "-chdir=$rootPath" init '-input=false' '-lockfile=readonly' '-reconfigure' '-no-color' '-backend-config=resource_group_name=terraform-foundation-rg' '-backend-config=storage_account_name=terraformsaeheus2' '-backend-config=container_name=tf-state-container' "-backend-config=key=$($Backend.key)" '-backend-config=use_azuread_auth=true' 2>&1)
         if($LASTEXITCODE -ne 0){throw 'Terraform initialization failed.'}
         $args=@("-chdir=$rootPath",'plan','-input=false','-no-color','-lock-timeout=5m',"-out=$planFile")
         if($VariableFilePath){$args+=@("-var-file=$variableFile")}

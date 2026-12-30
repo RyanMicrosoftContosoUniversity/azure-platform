@@ -24,6 +24,17 @@ Describe 'Trusted PR revision' {
         (Test-TrustedRevision -PullRequest $script:pr -Reviews $self -ReviewsComplete -ExpectedPr 12 -ExpectedCommit $script:sha -RequiredBase 'develop' -TrustedReviewers @('author') -Repository 'owner/repo').allowed | Should Be $false
     }
 
+    It 'accepts a merged PR only when explicitly requested and the merged flag is a boolean' {
+        $script:pr.state='closed';$script:pr.merged=$true
+        $args=@{PullRequest=$script:pr;Reviews=$script:reviews;ReviewsComplete=$true;ExpectedPr=12;ExpectedCommit=$script:sha;RequiredBase='develop';TrustedReviewers=@('trusted-reviewer');Repository='owner/repo'}
+        (Test-TrustedRevision @args).allowed | Should Be $false
+        (Test-TrustedRevision @args -AllowMerged).allowed | Should Be $true
+        $script:pr.merged='true'
+        (Test-TrustedRevision @args -AllowMerged).allowed | Should Be $false
+        $script:pr.merged=$false
+        (Test-TrustedRevision @args -AllowMerged).allowed | Should Be $false
+    }
+
     It 'fetches all review pages using authenticated read-only GitHub requests' {
         Mock Invoke-RestMethod {
             param($Method, $Uri, $Headers)

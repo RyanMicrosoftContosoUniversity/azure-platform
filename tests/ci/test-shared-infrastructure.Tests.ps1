@@ -7,8 +7,8 @@ Describe 'Protected shared infrastructure comparison' {
         $script:resources=@(
             @{category='networking';id='/subscriptions/s/resourceGroups/shared/providers/Microsoft.Network/virtualNetworks/hub';apiVersion='2024-01-01';digest=('a'*64)},
             @{category='fabric-law';id='/subscriptions/s/resourceGroups/fabric-rg/providers/Microsoft.OperationalInsights/workspaces/Fabric-LAW';apiVersion='2024-01-01';digest=('b'*64)},
-            @{category='backend';id='/subscriptions/s/resourceGroups/terraform-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2';apiVersion='2024-01-01';digest=('c'*64)},
-            @{category='backend';id='/subscriptions/s/resourceGroups/terraform-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2/blobServices/default/containers/tf-state-container';apiVersion='2024-01-01';digest=('d'*64)}
+            @{category='backend';id='/subscriptions/s/resourceGroups/terraform-foundation-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2';apiVersion='2024-01-01';digest=('c'*64)},
+            @{category='backend';id='/subscriptions/s/resourceGroups/terraform-foundation-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2/blobServices/default/containers/tf-state-container';apiVersion='2024-01-01';digest=('d'*64)}
         )
         $script:baseline=@{complete=$true;categories=$script:coverage;resources=$script:resources}
         $script:current=@{complete=$true;categories=$script:coverage;resources=$script:resources}

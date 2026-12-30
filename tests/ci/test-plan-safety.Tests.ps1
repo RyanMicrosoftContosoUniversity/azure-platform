@@ -84,4 +84,15 @@ Describe 'Workload plan safety' {
         $foreign='/subscriptions/s/resourceGroups/other/providers/Microsoft.Network/virtualNetworks/shared'
         (Test-GroupDeletion -GroupId $group -ListedResources @($script:id,$foreign) -ApprovedResourceIds @($script:id) -DependenciesComplete -InventoryComplete).allowed | Should Be $false
     }
+    It 'protects the moved backend group and its resources from workload plans' {
+        $group='/subscriptions/s/resourceGroups/terraform-foundation-rg'
+        $id="$group/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2"
+        (Test-GroupDeletion -GroupId $group -ListedResources @() -ApprovedResourceIds @() -DependenciesComplete -InventoryComplete).allowed | Should Be $false
+        $change=@{address='azurerm_storage_account.backend';mode='managed';change=@{actions=@('delete');before=@{id=$id};after=$null}}
+        $record=@{id=$id;owner='workload';classification='verified';protected=$false}
+        (Test-PlanOwnership -Plan @{resource_changes=@($change)} -StackName 'workload' -OwnershipRecords @($record) -OwnershipComplete).allowed | Should Be $false
+        $change=@{address='azapi_resource.new';mode='managed';change=@{actions=@('create');before=$null;after=@{type='Example/things@2024-01-01';name='new';parent_id=$group};after_unknown=@{id=$true}}}
+        $record=@{address='azapi_resource.new';owner='workload';classification='verified';protected=$false;plannedCreate=$true;approvedType='Example/things@2024-01-01';approvedName='new';approvedParentId=$group}
+        (Test-PlanOwnership -Plan @{resource_changes=@($change)} -StackName 'workload' -OwnershipRecords @($record) -OwnershipComplete).allowed | Should Be $false
+    }
 }

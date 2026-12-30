@@ -1,0 +1,386 @@
+{
+  "lenses": {
+    "0": {
+      "order": 0,
+      "parts": {
+        "0": {
+          "metadata": {
+            "inputs": [
+              {
+                "isOptional": true,
+                "name": "options"
+              },
+              {
+                "isOptional": true,
+                "name": "sharedTimeRange"
+              }
+            ],
+            "settings": {
+              "content": {
+                "options": {
+                  "chart": {
+                    "metrics": [
+                      {
+                        "aggregationType": 4,
+                        "metricVisualization": {
+                          "displayName": "Integration runtime CPU utilization",
+                          "resourceDisplayName": "__DATA_FACTORY_NAME__"
+                        },
+                        "name": "IntegrationRuntimeCpuPercentage",
+                        "namespace": "microsoft.datafactory/factories",
+                        "resourceMetadata": {
+                          "id": "__DATA_FACTORY_RESOURCE_ID__"
+                        }
+                      }
+                    ],
+                    "title": "Avg Integration runtime CPU utilization for __DATA_FACTORY_NAME__",
+                    "titleKind": 1,
+                    "visualization": {
+                      "axisVisualization": {
+                        "x": {
+                          "axisType": 2,
+                          "isVisible": true
+                        },
+                        "y": {
+                          "axisType": 1,
+                          "isVisible": true
+                        }
+                      },
+                      "chartType": 2,
+                      "disablePinning": true,
+                      "legendVisualization": {
+                        "hideSubtitle": false,
+                        "isVisible": true,
+                        "position": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/MonitorChartPart"
+          },
+          "position": {
+            "colSpan": 6,
+            "rowSpan": 4,
+            "x": 0,
+            "y": 0
+          }
+        },
+        "1": {
+          "metadata": {
+            "inputs": [
+              {
+                "isOptional": true,
+                "name": "options"
+              },
+              {
+                "isOptional": true,
+                "name": "sharedTimeRange"
+              }
+            ],
+            "settings": {
+              "content": {
+                "options": {
+                  "chart": {
+                    "metrics": [
+                      {
+                        "aggregationType": 4,
+                        "metricVisualization": {
+                          "displayName": "Integration runtime available memory",
+                          "resourceDisplayName": "__DATA_FACTORY_NAME__"
+                        },
+                        "name": "IntegrationRuntimeAvailableMemory",
+                        "namespace": "microsoft.datafactory/factories",
+                        "resourceMetadata": {
+                          "id": "__DATA_FACTORY_RESOURCE_ID__"
+                        }
+                      }
+                    ],
+                    "title": "Avg Integration runtime available memory for __DATA_FACTORY_NAME__",
+                    "titleKind": 1,
+                    "visualization": {
+                      "axisVisualization": {
+                        "x": {
+                          "axisType": 2,
+                          "isVisible": true
+                        },
+                        "y": {
+                          "axisType": 1,
+                          "isVisible": true
+                        }
+                      },
+                      "chartType": 2,
+                      "disablePinning": true,
+                      "legendVisualization": {
+                        "hideSubtitle": false,
+                        "isVisible": true,
+                        "position": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/MonitorChartPart"
+          },
+          "position": {
+            "colSpan": 6,
+            "rowSpan": 4,
+            "x": 6,
+            "y": 0
+          }
+        },
+        "2": {
+          "metadata": {
+            "inputs": [
+              {
+                "isOptional": true,
+                "name": "options"
+              },
+              {
+                "isOptional": true,
+                "name": "sharedTimeRange"
+              }
+            ],
+            "settings": {
+              "content": {
+                "options": {
+                  "chart": {
+                    "metrics": [
+                      {
+                        "aggregationType": 4,
+                        "metricVisualization": {
+                          "displayName": "Integration runtime available node count",
+                          "resourceDisplayName": "__DATA_FACTORY_NAME__"
+                        },
+                        "name": "IntegrationRuntimeAvailableNodeNumber",
+                        "namespace": "microsoft.datafactory/factories",
+                        "resourceMetadata": {
+                          "id": "__DATA_FACTORY_RESOURCE_ID__"
+                        }
+                      }
+                    ],
+                    "title": "Avg Integration runtime available node count for __DATA_FACTORY_NAME__",
+                    "titleKind": 1,
+                    "visualization": {
+                      "axisVisualization": {
+                        "x": {
+                          "axisType": 2,
+                          "isVisible": true
+                        },
+                        "y": {
+                          "axisType": 1,
+                          "isVisible": true
+                        }
+                      },
+                      "chartType": 2,
+                      "disablePinning": true,
+                      "legendVisualization": {
+                        "hideSubtitle": false,
+                        "isVisible": true,
+                        "position": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/MonitorChartPart"
+          },
+          "position": {
+            "colSpan": 6,
+            "rowSpan": 4,
+            "x": 12,
+            "y": 0
+          }
+        },
+        "3": {
+          "metadata": {
+            "inputs": [
+              {
+                "isOptional": true,
+                "name": "options"
+              },
+              {
+                "isOptional": true,
+                "name": "sharedTimeRange"
+              }
+            ],
+            "settings": {
+              "content": {
+                "options": {
+                  "chart": {
+                    "metrics": [
+                      {
+                        "aggregationType": 4,
+                        "metricVisualization": {
+                          "displayName": "Integration runtime queue length",
+                          "resourceDisplayName": "__DATA_FACTORY_NAME__"
+                        },
+                        "name": "IntegrationRuntimeQueueLength",
+                        "namespace": "microsoft.datafactory/factories",
+                        "resourceMetadata": {
+                          "id": "__DATA_FACTORY_RESOURCE_ID__"
+                        }
+                      }
+                    ],
+                    "title": "Avg Integration runtime queue length for __DATA_FACTORY_NAME__",
+                    "titleKind": 1,
+                    "visualization": {
+                      "axisVisualization": {
+                        "x": {
+                          "axisType": 2,
+                          "isVisible": true
+                        },
+                        "y": {
+                          "axisType": 1,
+                          "isVisible": true
+                        }
+                      },
+                      "chartType": 2,
+                      "disablePinning": true,
+                      "legendVisualization": {
+                        "hideSubtitle": false,
+                        "isVisible": true,
+                        "position": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/MonitorChartPart"
+          },
+          "position": {
+            "colSpan": 6,
+            "rowSpan": 4,
+            "x": 0,
+            "y": 4
+          }
+        },
+        "4": {
+          "metadata": {
+            "inputs": [
+              {
+                "isOptional": true,
+                "name": "options"
+              },
+              {
+                "isOptional": true,
+                "name": "sharedTimeRange"
+              }
+            ],
+            "settings": {
+              "content": {
+                "options": {
+                  "chart": {
+                    "metrics": [
+                      {
+                        "aggregationType": 4,
+                        "metricVisualization": {
+                          "displayName": "Integration runtime queue duration",
+                          "resourceDisplayName": "__DATA_FACTORY_NAME__"
+                        },
+                        "name": "IntegrationRuntimeAverageTaskPickupDelay",
+                        "namespace": "microsoft.datafactory/factories",
+                        "resourceMetadata": {
+                          "id": "__DATA_FACTORY_RESOURCE_ID__"
+                        }
+                      }
+                    ],
+                    "title": "Avg Integration runtime queue duration for __DATA_FACTORY_NAME__",
+                    "titleKind": 1,
+                    "visualization": {
+                      "axisVisualization": {
+                        "x": {
+                          "axisType": 2,
+                          "isVisible": true
+                        },
+                        "y": {
+                          "axisType": 1,
+                          "isVisible": true
+                        }
+                      },
+                      "chartType": 2,
+                      "disablePinning": true,
+                      "legendVisualization": {
+                        "hideSubtitle": false,
+                        "isVisible": true,
+                        "position": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/MonitorChartPart"
+          },
+          "position": {
+            "colSpan": 6,
+            "rowSpan": 4,
+            "x": 6,
+            "y": 4
+          }
+        },
+        "5": {
+          "metadata": {
+            "inputs": [],
+            "settings": {
+              "content": {
+                "timeFormat": "HH:mm",
+                "timezoneId": "Eastern Standard Time",
+                "version": 1
+              }
+            },
+            "type": "Extension/HubsExtension/PartType/ClockPart"
+          },
+          "position": {
+            "colSpan": 2,
+            "rowSpan": 2,
+            "x": 12,
+            "y": 4
+          }
+        }
+      }
+    }
+  },
+  "metadata": {
+    "model": {
+      "filterLocale": {
+        "value": "en-us"
+      },
+      "filters": {
+        "value": {
+          "MsPortalFx_TimeRange": {
+            "displayCache": {
+              "name": "UTC Time",
+              "value": "Past 24 hours"
+            },
+            "filteredPartIds": [
+              "StartboardPart-MonitorChartPart-7317bab3-a598-45f8-a7ac-6e9fc4ebf1be",
+              "StartboardPart-MonitorChartPart-7317bab3-a598-45f8-a7ac-6e9fc4ebf1c0",
+              "StartboardPart-MonitorChartPart-7317bab3-a598-45f8-a7ac-6e9fc4ebf1c2",
+              "StartboardPart-MonitorChartPart-7317bab3-a598-45f8-a7ac-6e9fc4ebf1c4",
+              "StartboardPart-MonitorChartPart-7317bab3-a598-45f8-a7ac-6e9fc4ebf1c6"
+            ],
+            "model": {
+              "format": "utc",
+              "granularity": "auto",
+              "relative": "24h"
+            }
+          }
+        }
+      },
+      "timeRange": {
+        "type": "MsPortalFx.Composition.Configuration.ValueTypes.TimeRange",
+        "value": {
+          "relative": {
+            "duration": 24,
+            "timeUnit": 1
+          }
+        }
+      }
+    }
+  }
+}

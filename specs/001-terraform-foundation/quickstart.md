@@ -23,16 +23,55 @@
    exact dashboard identity, but some contain ARM-shaped references. This limited check
    does not establish what their providers or provisioners can change and does not resolve
    existing-state ownership or external deployment behavior.
+   A fresh in-memory review on 2026-12-30 classified 23 non-ARM managed identities;
+   none contained an exact dashboard or dashboard-group reference. Six were null resources
+   and four were Purview Atlas classification REST objects. Current source inspection
+   identified function deployment, app-setting cleanup and Fabric notebook operations,
+   but current source does not prove which revision deployed each state or fully describe
+   external effects. Ownership remains unresolved; do not treat these observations as
+   authorization to import. A fresh exact-ID check of all five state documents found no
+   dashboard or dashboard-group ownership, and the proposed `resource-groups/dashboards.tfstate`
+   key was absent at the time of the check. These point-in-time results do not resolve
+   the opaque entries or replace the required pre-import recheck.
+   A later read-only review found that both capacity-pause state modification times fell
+   within successful Terraform apply tasks in Azure DevOps run 1095. Its historical source
+   contains the function deployment and app-setting cleanup provisioners and their scripts;
+   one script uses REST. The cluster-start state modification time fell within a successful
+   Terraform apply task in run 1126, whose historical source declares its opaque storage
+   container. These timestamp and source correlations are leads, not proof that the runs
+   wrote the observed state or that all external effects are understood. Nearby Purview
+   pipeline runs performed backend-free Terraform validation, not a confirmed apply, so
+   their source cannot establish the revision that produced that state. One prior source
+   revision defines the REST classifications, function deployment and a Fabric notebook
+   that writes tables, but remains only a candidate. The Purview state and other opaque
+   identities still need version-bound evidence and owner review. The SQL MCP pipeline's
+   latest observed run predates its state's last modification, so it does not establish
+   the source revision responsible for the six Azure AD identities.
+   On 2026-12-30 the owner authorized a one-time direct move of the account from
+   `terraform-rg` to `terraform-foundation-rg`. Three scoped access assignments were
+   recreated, and all eight container entries retained their pre-move ETags and lengths.
+   The current identity can list the container. A post-move role listing confirmed an
+   unconditional account-scoped Storage Blob Data Contributor assignment for the
+   `fabric-sc` service principal, but its effective read/write/lease access and other
+   consumers still require verification. Existing states were not modified.
 5. The user confirmed ownership of the subscription's resources. Review the dashboard
    pilot's dependencies and group contents, and
    select one low-risk shared-resource pilot subject to the same ownership and state checks.
    Approve a separate isolated disposable test scope. Treat the subscription as production.
+   A fresh ARM resource-group listing returned one dashboard resource. This listing alone
+   does not establish complete child-resource, external-dependency or ownership coverage.
    A read-only ARM query returned inherited management-group and subscription policy
    assignments for the pilot; their effective implications still require review.
+   A preliminary shared Log Analytics workspace candidate has no recorded inbound
+   references in the existing dependency inventory. A read-only check of the five state
+   documents found no exact managed-state match or literal resource-ID reference. This
+   does not resolve opaque identities or prove complete dependency coverage, ownership,
+   inherited controls or an unused key. The candidate is not approved for export or import;
+   its identifying evidence remains in the private session files.
 6. Treat the draft AzAPI dashboard root and its local test as historical evidence, not the
-   revised pilot. The HCL-only export and isolated preview described below are preparation,
-   not approval to import. Retain the required private dashboard input in approved protected
-   storage and provide it only to trusted pipeline jobs after review.
+   revised pilot. The HCL-only export and isolated previews below are preparation, not
+   approval to import. The dashboard layout is in Git; supply the external Data Factory
+   resource ID separately and bind its value to the reviewed plan.
 
 The current session's protected files include a reconciled map and dashboard pilot review
 (`foundation-reconciliation-full-20261229-221827.json` and
@@ -59,12 +98,30 @@ or service-connection authorization was changed.
 
 An isolated private HCL-only export of the dashboard and its resource group mapped both
 to AzureRM 4.80.0 resources; its skipped-resource file had no resource entries. The
-dashboard properties include external Data Factory references and must remain private.
-The export-derived repository draft validates with Terraform 1.13.4. A separate local-state
-preview using the extracted private input showed exactly two imports, no managed-resource
-changes and no drift. Neither preview nor export applied changes or initialized the existing
-backend. The mapping, sensitivity, dependencies and sanitized revision still require the
-specified review; ownership, protected input storage and target-state acceptance remain open.
+raw dashboard properties include external Data Factory references and remain private.
+The export-derived repository draft validates with Terraform 1.13.4. Its dashboard layout
+is now in `dashboard-properties.json`, with the external Data Factory ID and name
+parameterized. A local preview of this revision showed exactly two imports, no
+managed-resource changes and no drift. Neither preview nor export applied changes or
+initialized the existing backend. The revision, ownership and dependencies still require
+review; target-state acceptance remains open.
+
+On 2026-12-30 a complete `aztfexport resource-group` run of `dashboards` was also
+performed into a new private **local test state**, not the existing backend. Terrafy
+mapped and imported the resource group and dashboard, with no skipped resources. A
+subsequent Terraform plan reported two managed resources, no changes and no drift; the
+test state was unchanged by that check. The fresh HCL-only group export matched the earlier
+export. A separate local import preview of the sanitized repository configuration showed
+exactly two imports and no changes or drift.
+
+A separate recreation preview used the Git dashboard template and the external Data Factory
+ID with an empty local state and import blocks omitted. It showed two creates and no
+updates or deletes. The human-readable preview is in the session's private
+`dashboard-git-recreation-preview-e12786aef3384e74a8d49c9d1bb87e51` directory; its binary
+plan was removed. It is not a deployable plan: the resources already exist, external Data
+Factory references remain dependencies, and successful recreation was not tested. Retain
+reviewed evidence in approved durable protected storage. These local tests do
+not import the resources into their target state or replace the reviewed pipeline workflow.
 
 Prerequisites: review the selected pilot IDs, confirm the target subscription, use an empty
 private directory outside the repository with no existing backend, and ensure the operator
@@ -113,8 +170,9 @@ validation only; it is not an import, a no-change verification, or deployment ap
 
 1. Use the existing GitHub and `fabric-sc` service connections only after the selected
    Azure DevOps `Fabric` project protects identities, environments, pipeline definitions,
-   reviewers and artifacts. Prefer built-in checks when they meet the contract. No new
-   pipeline has been created or authorized; run non-deploying validation before enabling one.
+   reviewers and artifacts. Prefer built-in checks when they meet the contract. The two new
+   validation and planning definitions have disabled queues, no runs, and no GitHub connection
+   authorization. Run non-deploying validation before enabling either definition.
 2. Verify a PR generates a restricted plan and rendering. Approving a plan authorizes only
    that exact plan and environment. Exercise mismatch, changed revision, stale state,
    protected-resource deletion, missing approval and an unmerged PR; each must block
@@ -122,8 +180,8 @@ validation only; it is not an import, a no-change verification, or deployment ap
    matches before CD applies the same plan, without another approval for that plan.
 3. After the ownership/key gates pass, configure the trusted Azure DevOps identity with
    resource read and state-container write/lease access, applying the scoped `fabric-sc`
-   exception in constitution principle VII where used, and supply the
-   any protected input required by the revised export. Review a plan for the two imports with zero Azure resource
+   exception in constitution principle VII where used, and supply the external Data Factory
+   ID. Review a plan for the two imports with zero Azure resource
    creates, updates or deletes. Apply that exact approved plan into a new isolated state,
    without modifying any pre-existing state; automatically record a post-import no-change
    plan before any subsequent apply. The earlier local test does not satisfy this check.
@@ -150,10 +208,9 @@ validation only; it is not an import, a no-change verification, or deployment ap
   dependency, not part of a workload. Document who can recover its state and a
   protected, tested recovery procedure; never overwrite another state or assume that
   recreating resources also recovers their data.
-- Inventory any required protected inputs and their approved storage, authorized readers,
-  versions and recovery owners without putting contents in Git or public artifacts. Check
-  whether the new dashboard export still requires a private template; its external Data
-  Factory reference must remain available and outside workload ownership.
+- Inventory secrets and any required protected inputs with their approved storage,
+  authorized readers, versions and recovery owners. The dashboard template is in Git;
+  its external Data Factory reference must remain available outside workload ownership.
 - Identify workload data, backup and restore responsibilities, external references,
   identities, access, DNS/network dependencies and recovery order before choosing a
   recreation exercise. A configuration preview cannot verify data restoration,

@@ -21,75 +21,150 @@ parameters:
 pool:
   vmImage: ubuntu-latest
 
-steps:
-  - checkout: self
-    persistCredentials: true
+jobs:
+  - job: VerifyRevision
+    displayName: Verify code review before protected inputs
+    steps:
+      - checkout: self
+        persistCredentials: true
+      - task: DownloadSecureFile@1
+        name: trustPolicy
+        inputs:
+          secureFile: terraform-foundation-trust-policy.json
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+          if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+              $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+              $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
+              $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
+            throw 'Protected pipeline trust policy rejected the requested target.'
+          }
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+          try {
+            $token = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+            $env:GH_REVIEW_TOKEN = $token
+            & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/assert-trusted-revision.ps1') `
+              -Repository $policy.repository -PullRequestNumber ([int]$env:PR_NUMBER) `
+              -ExpectedCommit $env:PR_COMMIT -RequiredBase $env:TARGET_BRANCH `
+              -TrustedReviewers @($policy.trustedReviewers)
+            if ($env:RECREATION_PREVIEW -ieq 'true') {
+              . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/get-reviewed-preview.ps1')
+              $preview = Get-ReviewedDashboardPreview -Repository $policy.repository -Commit $env:PR_COMMIT -Token $token
+              if ($preview.available) { Write-Host 'Synthetic recreation preview: two resources would be created.' }
+              else { Write-Host 'Synthetic recreation preview unavailable for this revision.' }
+            }
+          } finally {
+            $token = $null
+            Remove-Item Env:GH_REVIEW_TOKEN -ErrorAction SilentlyContinue
+            Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+          }
+        displayName: Verify exact reviewed revision
+        env:
+          PR_NUMBER: ${{ parameters.pullRequestNumber }}
+          PR_COMMIT: ${{ parameters.commit }}
+          TARGET_BRANCH: ${{ parameters.targetBranch }}
+          TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+          RECREATION_PREVIEW: ${{ parameters.recreationPreview }}
+          TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
 
-  - task: DownloadSecureFile@1
-    name: trustPolicy
-    inputs:
-      secureFile: terraform-foundation-trust-policy.json
+  - job: DashboardPlan
+    displayName: Prepare and plan the reviewed dashboard
+    dependsOn: VerifyRevision
+    steps:
+      - checkout: self
+        persistCredentials: true
+      - task: DownloadSecureFile@1
+        name: trustPolicy
+        inputs:
+          secureFile: terraform-foundation-trust-policy.json
+      - task: DownloadSecureFile@1
+        name: scopeManifest
+        inputs:
+          secureFile: terraform-dashboard-scope.json
+      - task: DownloadSecureFile@1
+        name: dashboardInput
+        inputs:
+          secureFile: terraform-dashboard-input.json
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+          if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+              $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+              $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
+              $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
+            throw 'Protected pipeline trust policy rejected the requested target.'
+          }
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/prepare-dashboard-plan.ps1')
+          try {
+            $token = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+            $prepared = Prepare-DashboardPlan -ManifestPath $env:SCOPE_PATH -ScratchRoot $env:AGENT_TEMPDIRECTORY `
+              -Repository $policy.repository -PullRequestNumber ([int]$env:PR_NUMBER) -Commit $env:PR_COMMIT `
+              -RequiredBase $env:TARGET_BRANCH -Environment $env:TARGET_ENVIRONMENT `
+              -TrustedReviewers @($policy.trustedReviewers) -Token $token
+            if (-not $prepared.allowed -or $prepared.reviewer -notmatch '^[A-Za-z0-9-]{1,39}$' -or
+                $prepared.root -match '[\r\n]' -or $prepared.manifestDigest -cnotmatch '^[a-f0-9]{64}$' -or
+                $prepared.tree -cnotmatch '^[a-f0-9]{40}$') { throw 'Reviewed dashboard preparation failed.' }
+            Write-Host "##vso[task.setvariable variable=reviewedRoot]$($prepared.root)"
+            Write-Host "##vso[task.setvariable variable=reviewedScopeDigest]$($prepared.manifestDigest)"
+            Write-Host "##vso[task.setvariable variable=reviewedOwner]$($prepared.reviewer)"
+            Write-Host "##vso[task.setvariable variable=reviewedTree]$($prepared.tree)"
+          } finally {
+            $token = $null
+            Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+          }
+        displayName: Verify owner-reviewed scope and source bytes
+        env:
+          PR_NUMBER: ${{ parameters.pullRequestNumber }}
+          PR_COMMIT: ${{ parameters.commit }}
+          TARGET_BRANCH: ${{ parameters.targetBranch }}
+          TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+          TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+          SCOPE_PATH: $(scopeManifest.secureFilePath)
 
-  - pwsh: |
-      $ErrorActionPreference = 'Stop'
-      $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
-      if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
-          $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
-          $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
-          $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
-        throw 'Protected pipeline trust policy rejected the requested target.'
-      }
-      . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
-      try {
-        $reviewToken = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
-        $env:GH_REVIEW_TOKEN = $reviewToken
-        & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/assert-trusted-revision.ps1') `
-          -Repository $policy.repository `
-          -PullRequestNumber ([int]$env:PR_NUMBER) `
-          -ExpectedCommit $env:PR_COMMIT `
-          -RequiredBase $env:TARGET_BRANCH `
-          -TrustedReviewers @($policy.trustedReviewers)
-        if ($env:RECREATION_PREVIEW -ieq 'true') {
-          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/get-reviewed-preview.ps1')
-          $preview = Get-ReviewedDashboardPreview -Repository $policy.repository -Commit $env:PR_COMMIT -Token $reviewToken
-          if ($preview.available) { Write-Host 'Synthetic recreation preview: two resources would be created.' }
-          else { Write-Host 'Synthetic recreation preview unavailable for this revision.' }
-        }
-      } finally {
-        $reviewToken = $null
-        Remove-Item Env:GH_REVIEW_TOKEN -ErrorAction SilentlyContinue
-        Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
-      }
-      $required = @('run-trusted-plan.ps1', 'test-backend-key.ps1', 'test-plan-ownership.ps1', 'test-provider-dependencies.ps1')
-      foreach ($file in $required) {
-        if (-not (Test-Path -LiteralPath (Join-Path $env:BUILD_SOURCESDIRECTORY "scripts/ci/$file"))) {
-          throw 'Trusted planning safety checks are not yet available.'
-        }
-      }
-      throw 'Trusted planning remains disabled until its protected controls are verified.'
-    displayName: Verify reviewed revision and protected policy
-    env:
-      PR_NUMBER: ${{ parameters.pullRequestNumber }}
-      PR_COMMIT: ${{ parameters.commit }}
-      TARGET_BRANCH: ${{ parameters.targetBranch }}
-      TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
-      RECREATION_PREVIEW: ${{ parameters.recreationPreview }}
-      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+      - pwsh: |
+          throw 'Trusted planning remains disabled until its external protected-resource controls are verified.'
+        displayName: Enforce pending Azure DevOps protection gate
 
-  - task: AzureCLI@2
-    displayName: Generate protected Terraform plans
-    inputs:
-      azureSubscription: fabric-sc
-      scriptType: pscore
-      scriptLocation: inlineScript
-      inlineScript: |
-        & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/run-trusted-plan.ps1') `
-          -PullRequestNumber ([int]$env:PR_NUMBER) `
-          -Commit $env:PR_COMMIT `
-          -TargetEnvironment $env:TARGET_ENVIRONMENT `
-          -TrustPolicyPath $env:TRUST_POLICY_PATH
-    env:
-      PR_NUMBER: ${{ parameters.pullRequestNumber }}
-      PR_COMMIT: ${{ parameters.commit }}
-      TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
-      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+      - task: AzureCLI@2
+        displayName: Generate dashboard import-only plan
+        inputs:
+          azureSubscription: fabric-sc
+          scriptType: pscore
+          scriptLocation: inlineScript
+          addSpnToEnvironment: false
+          useGlobalConfig: false
+          inlineScript: |
+            $ErrorActionPreference = 'Stop'
+            $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+            . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/invoke-trusted-dashboard-plan.ps1')
+            $result = Invoke-TrustedDashboardPlan -ReviewedRoot $env:REVIEWED_ROOT -ManifestPath $env:SCOPE_PATH `
+              -ManifestDigest $env:SCOPE_DIGEST -Reviewer $env:SCOPE_REVIEWER -PrivateInputPath $env:INPUT_PATH `
+              -ScratchRoot $env:AGENT_TEMPDIRECTORY -SubscriptionId $policy.subscriptionId `
+              -RunId $env:BUILD_BUILDID -PrId $env:PR_NUMBER -Commit $env:PR_COMMIT -Tree $env:REVIEWED_TREE `
+              -Environment $env:TARGET_ENVIRONMENT -PipelineId ([int]$env:SYSTEM_DEFINITIONID)
+            if (-not $result.allowed) {
+              if ($result.reason -match '^[a-z-]+$') { Write-Host "Dashboard planning blocked: $($result.reason)" }
+              throw 'Dashboard planning checks failed.'
+            }
+            if ($result.artifactDirectory -match '[\r\n]' -or $result.metadataDigest -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid plan artifact output.' }
+            Write-Host "##vso[task.setvariable variable=dashboardPlanArtifact]$($result.artifactDirectory)"
+            Write-Host "Review marker: terraform-foundation-plan-sha256: $($result.metadataDigest)"
+        env:
+          PR_NUMBER: ${{ parameters.pullRequestNumber }}
+          PR_COMMIT: ${{ parameters.commit }}
+          TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+          TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+          SCOPE_PATH: $(scopeManifest.secureFilePath)
+          INPUT_PATH: $(dashboardInput.secureFilePath)
+          REVIEWED_ROOT: $(reviewedRoot)
+          SCOPE_DIGEST: $(reviewedScopeDigest)
+          SCOPE_REVIEWER: $(reviewedOwner)
+          REVIEWED_TREE: $(reviewedTree)
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish restricted dashboard plan
+        inputs:
+          targetPath: $(dashboardPlanArtifact)
+          artifact: dashboard-plan

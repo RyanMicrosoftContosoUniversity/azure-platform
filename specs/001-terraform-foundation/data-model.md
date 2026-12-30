@@ -59,11 +59,10 @@
 
 ## Protected Dashboard Input
 
-- **Fields**: the revised AzureRM configuration requires private dashboard properties;
-  record their location, content identity, authorized consumers and retention arrangement.
-  The earlier Git-ignored AzAPI template is not a durable pipeline source. The extracted
-  AzureRM properties currently exist only in private session storage, pending review and
-  an approved durable pipeline source.
+- **Fields**: the revised AzureRM configuration keeps its non-secret dashboard layout in
+  Git and requires a subscription ID and external Data Factory resource ID as private
+  inputs. Record the input location, content identity, authorized consumers and retention
+  arrangement. A protected durable source for pipeline inputs remains to be established.
 - **Invariant**: trusted planning and deployment use any required reviewed private input
   without committing resource details or exposing it to untrusted pull request code.
 

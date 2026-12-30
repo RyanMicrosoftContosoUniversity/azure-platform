@@ -3,7 +3,7 @@ function Test-SharedInfrastructure {
     param([Parameter(Mandatory)]$Baseline, [Parameter(Mandatory)]$Current, [Parameter(Mandatory)][string]$ExpectedSubscription)
     $denied = [pscustomobject]@{ allowed = $false }
     if ($ExpectedSubscription -notmatch '^[A-Za-z0-9-]+$') { return $denied }
-    $accountId="/subscriptions/$ExpectedSubscription/resourceGroups/terraform-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2"
+    $accountId="/subscriptions/$ExpectedSubscription/resourceGroups/terraform-foundation-rg/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2"
     $containerId="$accountId/blobServices/default/containers/tf-state-container"
     $required = @('networking','dns','bastion','fabric-law','policies','backend','dependencies')
     foreach ($snapshot in @($Baseline,$Current)) {

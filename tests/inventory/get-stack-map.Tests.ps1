@@ -14,6 +14,17 @@ Describe 'Resource-to-stack proposal' {
         ($result.records | Where-Object id -eq $items[2].id).stack | Should Be 'governance'
     }
 
+    It 'keeps the moved backend and its new resource group outside workload ownership' {
+        $group='/subscriptions/s/resourceGroups/terraform-foundation-rg'
+        $items=@(
+            @{id=$group;type='Microsoft.Resources/resourceGroups';resourceGroup='terraform-foundation-rg'},
+            @{id="$group/providers/Microsoft.Storage/storageAccounts/terraformsaeheus2";type='Microsoft.Storage/storageAccounts';resourceGroup='terraform-foundation-rg'},
+            @{id="$group/providers/Microsoft.KeyVault/vaults/example";type='Microsoft.KeyVault/vaults';resourceGroup='terraform-foundation-rg'}
+        )
+        $result=Get-FoundationStackMap -Records $items
+        @($result.records|Where-Object {$_.classification -ne 'external'}).Count | Should Be 0
+    }
+
     It 'fails closed for duplicate ownership, duplicate keys and unresolved subscription-scoped records' {
         $items = @(@{ id = '/subscriptions/s/providers/Example/things/a'; type = 'Example/things' })
         $existing = @(

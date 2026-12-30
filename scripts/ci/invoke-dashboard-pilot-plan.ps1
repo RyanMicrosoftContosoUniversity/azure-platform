@@ -17,7 +17,8 @@ function Invoke-DashboardPilotPlan {
         [Parameter(Mandatory)]$ScopeComplete, [Parameter(Mandatory)][string]$RunId,
         [Parameter(Mandatory)][string]$PrId, [Parameter(Mandatory)][string]$Commit,
         [Parameter(Mandatory)][string]$Tree, [Parameter(Mandatory)][string]$Environment,
-        [Parameter(Mandatory)][string]$ArtifactLocation, [Parameter(Mandatory)][string]$PlanContext
+        [Parameter(Mandatory)][string]$ArtifactLocation, [Parameter(Mandatory)][string]$PlanContext,
+        [hashtable]$ExportSourceHashes, [string]$ScopeDigest
     )
     $subscriptionId=[guid]::Empty
     if(-not [guid]::TryParse($Subscription,[ref]$subscriptionId) -or $ScopeComplete -isnot [bool] -or -not $ScopeComplete -or
@@ -37,11 +38,15 @@ function Invoke-DashboardPilotPlan {
         ([IO.Path]::GetFullPath($private.FullName).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar).StartsWith($repo,[StringComparison]::OrdinalIgnoreCase) -or
         [IO.Path]::GetFullPath($inputFile.FullName).StartsWith($repo,[StringComparison]::OrdinalIgnoreCase)){throw 'Protected planning paths are required.'}
     foreach($path in @($private,$inputFile)) {for($item=$path;$item;$item=$item.Parent){if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Protected planning paths must not use symbolic links.'}}}
+    $export=$PSBoundParameters.ContainsKey('ExportSourceHashes')
+    if($export -and $ScopeDigest -cnotmatch '^[a-f0-9]{64}$'){throw 'Reviewed scope digest is required.'}
+    $sourceArgs=@{Root=$Root};if($export){$sourceArgs.ExpectedHashes=$ExportSourceHashes}
     if((Get-FileHash -LiteralPath $inputFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $InputDigest -or
-        -not (Test-ReviewedDashboardSource -Root $Root).allowed){throw 'Reviewed pilot input or source changed.'}
+        -not (Test-ReviewedDashboardSource @sourceArgs).allowed){throw 'Reviewed pilot input or source changed.'}
     $active=& az account show --query id -o tsv --only-show-errors
     if($LASTEXITCODE -ne 0 -or ([string]$active).Trim() -ine $sub){throw 'Pilot subscription is not available.'}
-    if(-not (Invoke-DashboardProviderInspection -Root $Root -ScratchRoot $private.FullName).allowed){throw 'Provider inspection failed.'}
+    $inspection=@{Root=$Root;ScratchRoot=$private.FullName};if($export){$inspection.ExportSourceHashes=$ExportSourceHashes}
+    if(-not (Invoke-DashboardProviderInspection @inspection).allowed){throw 'Provider inspection failed.'}
     $listing=Get-BackendKeyListing
     $backend=@{account='terraformsaeheus2';container='tf-state-container';key=$StateKey}
     if(-not (Test-BackendKey -Backend $backend -Stack 'dashboards' -Assignments $Assignments -Listing $listing -Mode new).allowed){throw 'Pilot state key is not available.'}
@@ -51,8 +56,17 @@ function Invoke-DashboardPilotPlan {
         $plan=Join-Path $directory.FullName 'plan.tfplan';$rendering=Join-Path $directory.FullName 'plan.txt'
         $baseline=Join-Path $directory.FullName 'baseline.json';$data=Join-Path $directory.FullName 'terraform-data'
         $vars=Join-Path $directory.FullName 'inputs.tfvars.json';$metadata=Join-Path $directory.FullName 'metadata.json'
-        $inputJson=ConvertTo-Json -InputObject @{subscription_id=$sub;dashboard_template_path=$inputFile.FullName} -Compress
-        [IO.File]::WriteAllText($vars,$inputJson,[Text.UTF8Encoding]::new($false))
+        if($export){
+            $inputJson=[IO.File]::ReadAllText($inputFile.FullName)
+            $inputValues=ConvertFrom-Json -InputObject $inputJson -AsHashtable -ErrorAction Stop
+            if($inputValues.Count -ne 2 -or -not $inputValues.ContainsKey('subscription_id') -or -not $inputValues.ContainsKey('data_factory_resource_id') -or
+                $inputValues.subscription_id -ine $sub -or $inputValues.data_factory_resource_id -notmatch '(?i)^/subscriptions/[0-9a-f-]{36}/resourcegroups/[^/]+/providers/microsoft[.]datafactory/factories/[^/]+$') {throw 'Invalid protected dashboard inputs.'}
+            [IO.File]::WriteAllText($vars,$inputJson,[Text.UTF8Encoding]::new($false))
+            if((Get-FileHash -LiteralPath $vars -Algorithm SHA256).Hash.ToLowerInvariant() -cne $InputDigest){throw 'Protected dashboard inputs changed.'}
+        } else {
+            $inputJson=ConvertTo-Json -InputObject @{subscription_id=$sub;dashboard_template_path=$inputFile.FullName} -Compress
+            [IO.File]::WriteAllText($vars,$inputJson,[Text.UTF8Encoding]::new($false))
+        }
         $env:TF_DATA_DIR=$data
         $observe={
             $observation=Get-PlanFreshnessObservation -Key $StateKey -Resources $Resources -ScopeComplete
@@ -64,11 +78,13 @@ function Invoke-DashboardPilotPlan {
         Invoke-ObservedPlan -Root $Root -PlanPath $plan -BaselinePath $baseline -StateKey $StateKey -Observe $observe -Generate $generate
         $digest=(Get-FileHash -LiteralPath $plan -Algorithm SHA256).Hash.ToLowerInvariant()
         $parsed=Read-TerraformPlan -Root $Root -PlanPath $plan -ExpectedDigest $digest
-        $expected=@(@{address='azapi_resource.resource_group';id=$group},@{address='azapi_resource.dashboard';id=$dashboard})
+        $expected=if($export){@(@{address='azurerm_resource_group.resource_group';id=$group},@{address='azurerm_portal_dashboard.dashboard';id=$dashboard})}else{@(@{address='azapi_resource.resource_group';id=$group},@{address='azapi_resource.dashboard';id=$dashboard})}
         if(-not (Test-PilotImportPlan -Plan $parsed -ExpectedImports $expected).allowed -or
-            -not (Test-ReviewedDashboardSource -Root $Root).allowed -or
+            -not (Test-ReviewedDashboardSource @sourceArgs).allowed -or
             (Get-FileHash -LiteralPath $inputFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $InputDigest){throw 'Pilot import-only plan is not safe.'}
-        Write-PlanMetadata -PlanPath $plan -RenderingPath $rendering -BaselinePath $baseline -OutputPath $metadata -RunId $RunId -PrId $PrId -Commit $Commit -Tree $Tree -Stack 'dashboards' -Environment $Environment -State $StateKey -InputIdentity $InputIdentity -InputDigest $InputDigest -Context $PlanContext -ArtifactLocation $ArtifactLocation
+        $metadataArgs=@{PlanPath=$plan;RenderingPath=$rendering;BaselinePath=$baseline;OutputPath=$metadata;RunId=$RunId;PrId=$PrId;Commit=$Commit;Tree=$Tree;Stack='dashboards';Environment=$Environment;State=$StateKey;InputIdentity=$InputIdentity;InputDigest=$InputDigest;Context=$PlanContext;ArtifactLocation=$ArtifactLocation}
+        if($export){$metadataArgs.ScopeDigest=$ScopeDigest}
+        Write-PlanMetadata @metadataArgs
         $success=$true
         [pscustomobject]@{planPath=$plan;renderingPath=$rendering;baselinePath=$baseline;metadataPath=$metadata;dataDirectory=$data}
     } finally {

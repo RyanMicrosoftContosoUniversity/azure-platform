@@ -23,7 +23,7 @@ function Test-PlanOwnership {
         if ($change.change.importing -and (-not $importId -or ($afterId -and $afterId.TrimEnd('/') -ine $importId.TrimEnd('/')))) { return $denied }
         $ids = @(@($beforeId, $afterId, $importId) | Where-Object { $_ } | Select-Object -Unique)
         foreach ($id in $ids) {
-            if ($id -notmatch '(?i)^/subscriptions/[^/]+/' -or $id -match '(?i)/resourcegroups/terraform-rg(?:/|$)|/workspaces/fabric-law(?:/|$)|/providers/microsoft\.authorization/policy') { return $denied }
+            if ($id -notmatch '(?i)^/subscriptions/[^/]+/' -or $id -match '(?i)/resourcegroups/(terraform-rg|terraform-foundation-rg)(?:/|$)|/workspaces/fabric-law(?:/|$)|/providers/microsoft\.authorization/policy') { return $denied }
             $matches = @($OwnershipRecords | Where-Object { $_.id -and ([string]$_.id).TrimEnd('/') -ieq $id.TrimEnd('/') })
             if ($matches.Count -ne 1 -or $matches[0].owner -ine $StackName -or $matches[0].classification -ne 'verified' -or $matches[0].protected -isnot [bool] -or $matches[0].protected) { return $denied }
         }
@@ -31,7 +31,7 @@ function Test-PlanOwnership {
             $matches = @($OwnershipRecords | Where-Object { $_.address -ceq $change.address -and $_.plannedCreate -is [bool] -and $_.plannedCreate })
             if ($matches.Count -ne 1) { return $denied }
             $record = $matches[0]; $after = $change.change.after; $unknown = $change.change.after_unknown
-            if ($record.owner -ine $StackName -or $record.classification -ne 'verified' -or $record.protected -isnot [bool] -or $record.protected -or -not $after -or -not $record.approvedType -or -not $record.approvedName -or -not $record.approvedParentId) { return $denied }
+            if ($record.owner -ine $StackName -or $record.classification -ne 'verified' -or $record.protected -isnot [bool] -or $record.protected -or -not $after -or -not $record.approvedType -or -not $record.approvedName -or -not $record.approvedParentId -or $record.approvedParentId -match '(?i)/resourcegroups/(terraform-rg|terraform-foundation-rg)(?:/|$)') { return $denied }
             if ($unknown.type -or $unknown.name -or $unknown.parent_id -or $after.type -cne $record.approvedType -or $after.name -cne $record.approvedName -or $after.parent_id -ine $record.approvedParentId) { return $denied }
         } elseif (-not $ids.Count) { return $denied }
     }

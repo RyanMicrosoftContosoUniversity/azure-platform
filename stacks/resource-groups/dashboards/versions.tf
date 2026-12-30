@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "azurerm" {
-    resource_group_name  = "terraform-rg"
+    resource_group_name  = "terraform-foundation-rg"
     storage_account_name = "terraformsaeheus2"
     container_name       = "tf-state-container"
     use_azuread_auth     = true

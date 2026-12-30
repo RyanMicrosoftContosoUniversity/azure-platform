@@ -4,10 +4,10 @@ Describe 'Dashboard stack with mocked provider' {
         $data = Join-Path $TestDrive 'terraform-data'
         [void](New-Item -ItemType Directory -Path $root -Force)
         $source = Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
-        foreach ($file in @('main.tf','variables.tf','versions.tf','.terraform.lock.hcl')) {
+        foreach ($file in @('main.tf','variables.tf','versions.tf','.terraform.lock.hcl','dashboard-properties.json')) {
             Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $root $file)
         }
-        foreach ($file in @('dashboard-input.json','dashboard-changed.json','dashboard.tftest.hcl')) {
+        foreach ($file in @('dashboard.tftest.hcl')) {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot "fixtures\$file") -Destination (Join-Path $root $file)
         }
         $saved=@(Get-ChildItem Env: | Where-Object { $_.Name -match '^(ARM_|AZURE_|TF_VAR_|TF_CLI_ARGS|TF_DATA_DIR$|TF_WORKSPACE$|SYSTEM_ACCESSTOKEN$)' })

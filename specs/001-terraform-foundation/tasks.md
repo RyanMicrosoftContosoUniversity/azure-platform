@@ -8,8 +8,8 @@
 `tf-state-container`. The dashboard and its resource group remain the provisional workload pilot, and
 the previous AzAPI draft and local test are historical evidence, not acceptance of the
 export-first design. The strict ownership check remains incomplete because some state
-instances have opaque identities. No pipeline has been created or authorized and no
-target-backend import has occurred. Earlier isolated tests passed, but must be reassessed
+instances have opaque identities. Two new Azure DevOps definitions exist with disabled queues
+and no GitHub connection authorization; no target-backend import has occurred. Earlier isolated tests passed, but must be reassessed
 against the revised implementation. Checked items below describe verified work, not approval
 to import or deploy.
 
@@ -39,6 +39,7 @@ without treating unresolved ownership as approval for a state operation.
 - [X] T005 [P] Extend `tests\inventory\test-state-ownership.Tests.ps1` only as needed to cover opaque or non-ARM identities, incomplete listings, duplicate ownership and key collisions; retain fail-closed behavior and do not infer ownership from an unrecognized identifier.
 - [X] T006 Evaluate existing scripts, tests and pipeline drafts against `specs\001-terraform-foundation\contracts\pipeline-review.md`; record a concise reuse, replace or retire decision for each control in `pipelines\README.md`, preferring built-in checks without removing protection prematurely.
 - [ ] T007 Establish or obtain the required maintainer review of constitution v4.0.0, GitHub revision-review access and protected Azure DevOps `Fabric` definitions, connections, agent pool, environments and artifacts; document verified access and remaining blockers in `pipelines\README.md` without adding roles or exposing credentials to untrusted PRs.
+- [ ] T037 Complete verification of the owner-authorized direct move of `terraformsaeheus2` from `terraform-rg` to `terraform-foundation-rg`. The account moved, three scoped role assignments were recreated, eight blob entries retained their ETags and lengths, and repository backend references were updated; verify individual service-principal effective access and other existing consumers before closing this task. No other backend was created.
 
 ## Phase 3: User Story 1 - Separate Shared and Workload Lifecycles (P1)
 
@@ -51,7 +52,7 @@ missing trust, approvals, ownership, freshness or state evidence block deploymen
 
 - [ ] T008 [P] [US1] Extend `tests\ci\pipeline-contract.Tests.ps1` for the revised native-control path, including untrusted revisions, exact plan and baseline digests, wrong run or target, missing approval, stale state, interruption and per-state serialization.
 - [X] T009 [P] [US1] Extend `tests\ci\test-plan-safety.Tests.ps1` for shared or foreign resources, unresolved ownership and group-deletion cascades using isolated fixtures and the revised provider-neutral plan format.
-- [ ] T010 [US1] Update `pipelines\terraform-validation.yml` and its existing validation helper to support the pinned reviewed provider locks without Azure credentials, private inputs or backend initialization; validate `scripts\ci\test-repository-content.ps1` still blocks sensitive Git artifacts.
+- [X] T010 [US1] Update `pipelines\terraform-validation.yml` and its existing validation helper to support the pinned reviewed provider locks without Azure credentials, private inputs or backend initialization; validate `scripts\ci\test-repository-content.ps1` still blocks sensitive Git artifacts. Local validation passed for all four roots; Azure DevOps compilation remains unverified while the definition is disabled.
 - [ ] T011 [US1] Implement the trusted revision and affected-stack planning path in `pipelines\terraform-plan.yml` using protected Azure DevOps resources and existing service connections; authenticate an authorized human review of the exact PR revision before providing Azure credentials, require a fresh review after revision changes, and generate one restricted saved plan, rendering and freshness baseline per affected stack/environment. Copilot review is optional.
 - [ ] T012 [US1] Bind authenticated reviewer approval to the exact run, PR revision/tree, target, state, saved-plan and baseline digests in `pipelines\terraform-plan.yml` and `pipelines\terraform-deploy.yml`; implement `Plan Approval.Fields`, `Plan Approval.Invariant` and `Plan Approval.Transition` from `specs\001-terraform-foundation\data-model.md`, and verify approval-to-run evidence rather than assuming a native approval binds the artifact.
 - [ ] T013 [US1] Implement protected sequential per-state Azure DevOps locking and Terraform backend locking in `pipelines\terraform-deploy.yml`; hold the Azure DevOps lock through preflight, apply and post-import verification, use backend locking for Terraform operations, verify the approved artifact, merge, target and ownership, and compare relevant resources read-only against the approved baseline before apply. Block detected drift or unverifiable freshness; never silently replan or require a second approval.
@@ -101,6 +102,7 @@ states are unchanged after each operation.
 - [ ] T034 Retire only demonstrably redundant custom automation and update dependent call sites and tests under `scripts\ci`, `scripts\inventory`, `pipelines` and `tests` after T006 and replacement controls are verified; preserve any control not yet equivalently covered.
 - [ ] T035 Update `pipelines\README.md`, `stacks\resource-groups\dashboards\README.md` and `specs\001-terraform-foundation\quickstart.md` with sanitized export, access, recovery, pipeline and acceptance results; never commit private outputs.
 - [ ] T036 Run relevant isolated tests, backend-free Terraform formatting and validation, and all applicable scenarios in `specs\001-terraform-foundation\quickstart.md`; verify protected artifact retention and record remaining blockers without modifying existing state.
+- [ ] T038 After the dashboard approach is proven, export and review each remaining stack in adoption order; retain its complete non-secret configuration in Git, parameterize private references, obtain secrets from the approved store, document external dependencies, and verify import-only and recreation previews before adoption.
 
 ## Dependencies and Execution Order
 

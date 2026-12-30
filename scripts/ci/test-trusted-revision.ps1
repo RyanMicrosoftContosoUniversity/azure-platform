@@ -8,11 +8,13 @@ function Test-TrustedRevision {
         [Parameter(Mandatory)][string]$ExpectedCommit,
         [Parameter(Mandatory)][string]$RequiredBase,
         [Parameter(Mandatory)][string[]]$TrustedReviewers,
-        [Parameter(Mandatory)][string]$Repository
+        [Parameter(Mandatory)][string]$Repository,
+        [switch]$AllowMerged
     )
     $denied = [pscustomobject]@{ allowed = $false }
     if (-not $ReviewsComplete -or $ExpectedPr -lt 1 -or $ExpectedCommit -notmatch '^[a-fA-F0-9]{40}$' -or -not $TrustedReviewers.Count) { return $denied }
-    if ($PullRequest.number -ne $ExpectedPr -or $PullRequest.state -ne 'open' -or $PullRequest.head.sha -ine $ExpectedCommit -or $PullRequest.base.ref -cne $RequiredBase -or $PullRequest.base.repo.full_name -ine $Repository -or -not $PullRequest.user.login) { return $denied }
+    $validState=$PullRequest.state -ceq 'open' -or ($AllowMerged -and $PullRequest.state -ceq 'closed' -and $PullRequest.merged -is [bool] -and $PullRequest.merged)
+    if ($PullRequest.number -ne $ExpectedPr -or -not $validState -or $PullRequest.head.sha -ine $ExpectedCommit -or $PullRequest.base.ref -cne $RequiredBase -or $PullRequest.base.repo.full_name -ine $Repository -or -not $PullRequest.user.login) { return $denied }
     $latest = @{}
     foreach ($review in @($Reviews | Sort-Object { [long]$_.id })) {
         if (-not $review.id -or -not $review.user.login -or -not $review.state) { return $denied }

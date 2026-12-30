@@ -57,4 +57,35 @@ Describe 'Dashboard pilot plan orchestration' {
         $failed | Should Be $true
         Assert-MockCalled Invoke-TerraformSavedPlan -Times 0 -Exactly -Scope It
     }
+    It 'plans the export-derived AzureRM imports with the bound private input' {
+        $source=Join-Path $PSScriptRoot '..\..\stacks\resource-groups\dashboards'
+        Get-ChildItem -LiteralPath $script:root -Force | Remove-Item -Force
+        $hashes=@{}
+        foreach($file in @('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl','dashboard-properties.json')){
+            Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $script:root $file)
+            $hashes[$file]=(Get-FileHash (Join-Path $script:root $file) -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+        $factory="/subscriptions/$script:sub/resourceGroups/external/providers/Microsoft.DataFactory/factories/example"
+        [IO.File]::WriteAllText($script:template,(@{subscription_id=$script:sub;data_factory_resource_id=$factory}|ConvertTo-Json -Compress))
+        $script:parameters.InputDigest=(Get-FileHash $script:template -Algorithm SHA256).Hash.ToLowerInvariant()
+        $script:parameters.ExportSourceHashes=$hashes
+        $script:parameters.ScopeDigest=('d'*64)
+        $script:plan.resource_changes[0].address='azurerm_resource_group.resource_group'
+        $script:plan.resource_changes[1].address='azurerm_portal_dashboard.dashboard'
+        $result=Invoke-DashboardPilotPlan @script:parameters
+        $vars=Get-Content -Raw (Join-Path (Split-Path $result.planPath) 'inputs.tfvars.json') | ConvertFrom-Json
+        $vars.data_factory_resource_id | Should Be $factory
+        (Get-Content -Raw $result.metadataPath | ConvertFrom-Json).inputDigest | Should Be $script:parameters.InputDigest
+        (Get-Content -Raw $result.metadataPath | ConvertFrom-Json).scopeDigest | Should Be $script:parameters.ScopeDigest
+        [IO.File]::WriteAllText($script:template,(@{subscription_id='00000000-0000-0000-0000-000000000002';data_factory_resource_id=$factory}|ConvertTo-Json -Compress))
+        $script:parameters.InputDigest=(Get-FileHash $script:template -Algorithm SHA256).Hash.ToLowerInvariant()
+        $failed=$false;try {Invoke-DashboardPilotPlan @script:parameters} catch {$failed=$true};$failed | Should Be $true
+        [IO.File]::WriteAllText($script:template,(@{subscription_id=$script:sub;data_factory_resource_id=$factory}|ConvertTo-Json -Compress))
+        $script:parameters.InputDigest=(Get-FileHash $script:template -Algorithm SHA256).Hash.ToLowerInvariant()
+        $script:plan.resource_changes[1].change.actions=@('update')
+        $failed=$false;try {Invoke-DashboardPilotPlan @script:parameters} catch {$failed=$true};$failed | Should Be $true
+        $script:plan.resource_changes[1].change.actions=@('no-op')
+        [IO.File]::AppendAllText((Join-Path $script:root 'dashboard-properties.json'),' ')
+        $failed=$false;try {Invoke-DashboardPilotPlan @script:parameters} catch {$failed=$true};$failed | Should Be $true
+    }
 }

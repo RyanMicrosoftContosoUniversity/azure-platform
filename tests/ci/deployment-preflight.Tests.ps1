@@ -142,6 +142,32 @@ Describe 'Composed deployment preflight' {
         $blocked | Should Be $true
         $script:applied.Count | Should Be 0
     }
+    It 'never applies for unbound approval, the wrong run, drift or substituted artifacts' {
+        $execution=@{trusted=$true;merged=$true;approved=$true;compatible=$true;state='workload/state.tfstate';artifact=$script:planFile;import=$false}
+        $lockPath=Join-Path $TestDrive 'mismatch-workload-lock'
+        $lock={param($c) [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}
+        $script:applied=@();$apply={param($artifact) $script:applied+=@($artifact)}
+        foreach($scenario in @('approval','run','state','plan','baseline')) {
+            switch($scenario) {
+                'approval' { $script:ctx.approval.approved=$false }
+                'run' { $script:ctx.merge.runId='43' }
+                'state' { $script:ctx.observation.stateSerial=8 }
+                'plan' { [IO.File]::WriteAllText($script:planFile,'changed plan') }
+                'baseline' { [IO.File]::AppendAllText($script:ctx.baselinePath,' ') }
+            }
+            $blocked=$false
+            try { Invoke-WorkloadDeployment -Execution $execution -Preflight $script:ctx -AcquireLock $lock -Apply $apply } catch { $blocked=$true }
+            $blocked | Should Be $true
+            $script:applied.Count | Should Be 0
+            switch($scenario) {
+                'approval' { $script:ctx.approval.approved=$true }
+                'run' { $script:ctx.merge.runId='42' }
+                'state' { $script:ctx.observation.stateSerial=7 }
+                'plan' { [IO.File]::WriteAllText($script:planFile,'approved plan fixture') }
+                'baseline' { & $script:bindBaseline }
+            }
+        }
+    }
     It 'checks group contents under the lock immediately before apply' {
         $group='/subscriptions/s/resourceGroups/rg'
         $script:ctx.baseline.resources+=@(@{id=$group;apiVersion='2024-01-01';digest=('e'*64)});$script:ctx.observation.resources=@($script:ctx.baseline.resources)

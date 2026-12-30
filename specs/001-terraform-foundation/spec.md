@@ -68,8 +68,8 @@ are outside the workload's change set.
    **Then** the secret is not present in Git or any Git-tracked artifact.
 5. **Given** the foundation is configured for state storage, **When** it is initialized,
    **Then** it reuses the existing Azure Storage account `terraformsaeheus2` in
-   `terraform-rg` and the `tf-state-container` blob container without provisioning
-   another backend or modifying existing state.
+   `terraform-foundation-rg` and the `tf-state-container` blob container without
+   provisioning another backend or modifying existing state.
 6. **Given** an Azure resource is brought under the foundation, **When** its Terraform
    configuration is selected, **Then** existing resources start with a reviewed,
    isolated HCL-only export, AzureRM is preferred, and direct generated configuration is
@@ -176,9 +176,9 @@ workload; verify the workload is restored and protected shared resources are unc
 - **FR-008**: Secrets and credentials MUST NOT be committed to Git or stored in
   Git-tracked artifacts.
 - **FR-009**: The foundation MUST reuse the existing Azure Storage account
-  `terraformsaeheus2` in resource group `terraform-rg` and blob container
-  `tf-state-container` as its Terraform backend. It MUST NOT provision another backend
-  or migrate, overwrite, or otherwise modify existing state.
+  `terraformsaeheus2` in `terraform-foundation-rg` and blob container `tf-state-container`
+  as its Terraform backend. Required access MUST be preserved. It MUST NOT provision
+  another backend or migrate, overwrite, or otherwise modify existing state.
 - **FR-010**: Before scaffolding workload stacks or selecting the pilot, the operator
   MUST complete a read-only subscription inventory and review a proposed stack map.
   Discovery MUST NOT initialize Terraform state or change Azure resources.
@@ -238,6 +238,10 @@ workload; verify the workload is restored and protected shared resources are unc
 - **FR-022**: Azure DevOps built-in controls MUST be preferred over custom automation when
   they satisfy the required review, authorization, integrity and safety gates. Replacing
   existing automation MUST NOT waive those gates or authorize deployment by itself.
+- **FR-023**: Each adopted stack MUST retain its complete non-secret infrastructure
+  configuration in Git, with private resource references supplied as parameters and secrets
+  supplied from an approved credentials store. Identify external dependencies and verify
+  both import-only and recreation previews before applying the approach to further stacks.
 
 ### Key Entities *(include if data involved)*
 

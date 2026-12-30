@@ -15,12 +15,14 @@ function Write-PlanMetadata {
         [Parameter(Mandatory)][string]$InputIdentity,
         [Parameter(Mandatory)][string]$InputDigest,
         [Parameter(Mandatory)][string]$Context,
-        [Parameter(Mandatory)][string]$ArtifactLocation
+        [Parameter(Mandatory)][string]$ArtifactLocation,
+        [string]$ScopeDigest
     )
     foreach ($value in @($RunId,$PrId,$Stack,$Environment,$State,$InputIdentity,$Context,$ArtifactLocation)) {
         if ([string]::IsNullOrWhiteSpace($value)) { throw 'Incomplete plan metadata.' }
     }
     if ($Commit -cnotmatch '^([a-f0-9]{40}|[a-f0-9]{64})$' -or $Tree -cnotmatch '^([a-f0-9]{40}|[a-f0-9]{64})$' -or $InputDigest -cnotmatch '^[a-f0-9]{64}$' -or $RunId -notmatch '^[1-9][0-9]*$' -or $PrId -notmatch '^[1-9][0-9]*$') { throw 'Invalid plan metadata identity.' }
+    if ($PSBoundParameters.ContainsKey('ScopeDigest') -and $ScopeDigest -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid scope digest.' }
     $outputFullPath=[IO.Path]::GetFullPath($OutputPath)
     $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
     if ($outputFullPath.StartsWith($repository,[StringComparison]::OrdinalIgnoreCase)) { throw 'Plan metadata must be stored outside the repository.' }
@@ -37,6 +39,7 @@ function Write-PlanMetadata {
         rendering=[IO.Path]::GetFileName($RenderingPath); renderingDigest=$renderingDigest; baseline=[IO.Path]::GetFileName($BaselinePath); baselineDigest=$baselineDigest
         inputIdentity=$InputIdentity; inputDigest=$InputDigest; context=$Context; artifactLocation=$ArtifactLocation; reviewer=$null; approval=$null
     }
+    if ($PSBoundParameters.ContainsKey('ScopeDigest')) { $record.scopeDigest=$ScopeDigest }
     $json = ConvertTo-Json -InputObject $record -Depth 4
     $stream = [IO.File]::Open($outputFullPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
     try {

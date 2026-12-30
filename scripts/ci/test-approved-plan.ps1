@@ -17,6 +17,9 @@ function Test-ApprovedPlan {
     foreach ($field in @('digest','renderingDigest','baselineDigest','runId','prId','commit','tree','stack','environment','state','inputIdentity','inputDigest','context','artifactLocation')) {
         if ([string]::IsNullOrWhiteSpace([string]$PlanMetadata.$field) -or [string]$PlanMetadata.$field -cne [string]$Approval.$field) { return $denied }
     }
+    if ($PlanMetadata.scopeDigest -or $Approval.scopeDigest -or $Evidence.scopeDigest) {
+        if ($PlanMetadata.scopeDigest -cnotmatch '^[a-f0-9]{64}$' -or $PlanMetadata.scopeDigest -cne $Approval.scopeDigest -or $PlanMetadata.scopeDigest -cne $Evidence.scopeDigest) { return $denied }
+    }
     if ($PlanMetadata.digest -cnotmatch '^[a-f0-9]{64}$' -or $PlanMetadata.renderingDigest -cnotmatch '^[a-f0-9]{64}$' -or $PlanMetadata.baselineDigest -cnotmatch '^[a-f0-9]{64}$' -or
         $PlanMetadata.inputDigest -cnotmatch '^[a-f0-9]{64}$' -or $PlanMetadata.commit -cnotmatch '^([a-f0-9]{40}|[a-f0-9]{64})$' -or
         $PlanMetadata.tree -cnotmatch '^([a-f0-9]{40}|[a-f0-9]{64})$' -or [string]$PlanMetadata.runId -notmatch '^[1-9][0-9]*$' -or

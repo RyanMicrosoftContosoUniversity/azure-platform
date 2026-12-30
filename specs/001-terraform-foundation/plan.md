@@ -39,7 +39,9 @@ Resource Graph for discovery, GitHub, and Azure DevOps Pipelines with workload i
 federation. Validate provider support and generated configuration before adoption.
 
 **Storage**: Existing Azure Storage account `terraformsaeheus2`, resource group
-`terraform-rg`, blob container `tf-state-container`. Distinct new state blob keys are
+`terraform-foundation-rg`, blob container `tf-state-container`. The owner authorized a
+one-time direct move from `terraform-rg`; scoped role assignments were restored and state
+blob metadata was unchanged. Verify effective access and remaining consumers. Distinct new state blob keys are
 proposals only; do not overwrite, migrate, or otherwise modify existing states.
 
 **Testing**: Inventory reconciliation, formatting and configuration validation, plan
@@ -159,7 +161,7 @@ dependencies, with no workload ownership of them. Provider-managed groups and re
 remain pending until confirmed rather than being inferred solely from their names.
 
 The existing backend is the storage location for Terraform state, not an infrastructure
-stack: the existing `terraformsaeheus2` account in `terraform-rg` and its
+stack: the existing `terraformsaeheus2` account in `terraform-foundation-rg` and its
 `tf-state-container` container. Each proposed stack would use a separate, verified unused
 state blob key in that container. If environments require separate states, give each its
 own stack root and key. Reusing the backend does not require provisioning another

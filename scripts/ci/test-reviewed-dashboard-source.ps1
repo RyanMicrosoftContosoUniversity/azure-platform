@@ -10,13 +10,20 @@ function Get-ReviewedDashboardSourceHashes {
 
 function Test-ReviewedDashboardSource {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Root)
+    param([Parameter(Mandatory)][string]$Root, [hashtable]$ExpectedHashes)
     $denied=[pscustomobject]@{allowed=$false}
     try {
         $directory=Get-Item -LiteralPath $Root -ErrorAction Stop
         if(-not $directory.PSIsContainer){return $denied}
         for($item=$directory;$item;$item=$item.Parent){if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){return $denied}}
-        $expected=Get-ReviewedDashboardSourceHashes
+        if ($PSBoundParameters.ContainsKey('ExpectedHashes')) {
+            $required=@('main.tf','variables.tf','versions.tf','imports.tf','.terraform.lock.hcl','dashboard-properties.json')
+            if ($null -eq $ExpectedHashes -or $ExpectedHashes.Count -ne $required.Count) {return $denied}
+            foreach ($name in $required) {
+                if (-not $ExpectedHashes.ContainsKey($name) -or $ExpectedHashes[$name] -cnotmatch '^[a-f0-9]{64}$') {return $denied}
+            }
+            $expected=$ExpectedHashes
+        } else { $expected=Get-ReviewedDashboardSourceHashes }
         $files=@(Get-ChildItem -LiteralPath $directory.FullName -Force -ErrorAction Stop)
         if($files.Count -ne $expected.Count){return $denied}
         $seen=[System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)

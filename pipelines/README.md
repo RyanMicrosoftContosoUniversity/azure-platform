@@ -24,14 +24,33 @@ The paired suites under `tests\ci` and `tests\inventory` remain regression cover
 these controls. Revise them with each replacement and remove obsolete tests only alongside
 verified replacement coverage. `terraform-validation.yml` remains the credential-free
 draft; `terraform-plan.yml` remains deliberately stopped before Azure authentication.
-No deployment pipeline is implemented or authorized.
+Azure DevOps `Fabric` contains queue-disabled definitions `azure-platform-terraform-validation`
+(ID 38) and `azure-platform-terraform-plan` (ID 39), both pointing to the feature branch.
+They have no runs and the GitHub connection is not yet authorized for either definition.
+Azure DevOps rejected non-running YAML previews while the queues were disabled, so their
+server-side compilation remains unverified. `terraform-deploy.yml` is an unprovisioned,
+evidence-only draft and is not authorized to deploy.
 
-Read-only discovery found ready GitHub and `fabric-sc` service connections, but no
-registered Terraform pipeline. The current GitHub identity has repository `READ` access;
+Read-only discovery found ready GitHub and `fabric-sc` service connections. The two
+Terraform definitions described above remain disabled. The current GitHub identity has repository `READ` access;
 its branch-protection lookup returned HTTP 404, which does not establish whether protection
-exists. Maintainer review of constitution v4.0.0, GitHub revision-review access and the
-required protected Azure DevOps resources remain unverified. These are blockers to the
-trusted path, not permissions to weaken or bypass it.
+exists. On 2026-12-30 the subscription owner reported reviewing the project rules. Their
+maintainer authority and a durable review record have not been independently verified.
+GitHub revision-review access and the required protected Azure DevOps resources also remain
+unverified. These are blockers to the trusted path, not permissions to weaken or bypass it.
+
+Read-only Azure DevOps inspection found `fabric-sc` authorized for all pipelines and no
+checks configured on that connection. Consequently, a separate validation pipeline is
+not isolated from this deployment-capable connection merely because its checked-in YAML
+does not reference it. Restrict and verify connection access independently of PR-controlled
+YAML before enabling untrusted PR validation. The connection is shared; do not change its
+permissions or checks without authorization and assessing existing consumers. The owner
+requires that existing pipelines using this connection remain unaffected and has ruled out
+creating a separate project. Microsoft documents that open resources apply project-wide
+and can instead be restricted to selected pipelines. Assess that option in the existing
+project, including its effect on every current and future connection consumer, before
+proposing any permission change. Until an effective boundary is verified, keep untrusted
+PR validation disabled. Do not change the shared connection without authorization.
 
 A read-only checks-configuration query found one approval check on the existing
 `Fabric-Prod` environment and no checks on the existing `production` environment. Neither
@@ -52,6 +71,11 @@ time-based policy requires a verified renewal strategy and must not expire durin
 stack's lifetime. Policy administration, independent deletion detection, writer permissions
 and recovery remain to be designed and verified; in particular, `fabric-sc` has broad
 existing permissions and must not be assumed unable to alter the store or its policy.
+`scripts\ci\test-import-ledger-chain.ps1` validates ordered pending and verified record
+payloads against a supplied sequence-and-digest anchor, including interrupted events and
+state-identity conflicts. It does not authenticate or retain that anchor, read Azure storage,
+verify a no-change plan, or establish that history is complete. It is not wired into
+deployment and cannot by itself authorize an apply.
 Do not create the container or lock a policy as a substitute for those gates or a reviewed
 deployment. See [Microsoft's immutable storage guidance](https://learn.microsoft.com/en-us/azure/storage/blobs/immutable-storage-overview).
 
@@ -101,30 +125,34 @@ The saved-plan helper is also local-only: it rejects key collisions, overrides t
 to the existing account/container, suppresses inherited Terraform argument overrides, and
 stores the plan and rendering outside the configuration. Its supplied key listing and
 provider configuration still need independently authenticated, protected pipeline inputs.
-The dashboard-only planning orchestrator composes these helpers and enforces the two-import
-gate; it is not wired to the pipeline. Its scope-completeness flag, ownership assignments,
-private-input identity and revision/tree must come from independently authenticated review,
-and the temporary output directory must have protected permissions. A caller-supplied flag
-is not itself proof of any of those controls.
-The pilot-review binding predicate can match a private manifest's exact SHA-256 digest to
-an authorized review of the exact PR revision using a single review-body line of the form
-`terraform-foundation-review-sha256: <lowercase digest>`. It does not retrieve or authenticate
-the reviews itself, validate the manifest's claims, protect the manifest, or establish that a
-reviewer is the resource owner. A protected job must supply freshly authenticated review
-evidence, verify owner authority and manifest completeness, and recheck the protected bytes
-before use. This predicate is not wired into the planning pipeline.
-The orchestrator has otherwise
-been exercised only with local fixtures. It does not authenticate supplied evidence,
-establish complete resource/dependency coverage, acquire a distributed lease or persist
-an import ledger. Trusted jobs must establish those facts from protected sources before
-these checks can authorize deployment; the group reader's completeness flags are not
-discovery by themselves. The freshness baseline must include every existing managed
+The dashboard planning job is wired to prepare exact reviewed source bytes and a private
+scope manifest, then invoke the two-import planning gate. The preparation helper retrieves
+GitHub review evidence and matches a manifest SHA-256 digest to an authorized review of
+the exact PR revision using `terraform-foundation-review-sha256: <lowercase digest>`.
+It also verifies the six source hashes and binds the private input digest. These helpers
+have only been exercised with local fixtures; the pipeline remains stopped before Azure
+authentication until its external protection controls are verified.
+
+An authenticated review and the manifest's completeness flags do not independently prove
+reviewer ownership, complete resource or dependency coverage, or the absence of other
+state owners. The runner repeats the strict live state-ownership check, which currently
+blocks on opaque identities, and fails closed on unreviewed backend containers. Trusted
+jobs must also protect temporary files and establish the remaining facts independently;
+the group reader's completeness flags are not discovery by themselves. The freshness
+baseline must include every existing managed
 resource identifiable in the plan; that minimum does not establish complete dependency
 coverage. Group deletion additionally requires each observed resource
 to have an explicit delete in the reviewed plan, and rejects plans that also create or
 replace managed resources. Jobs must protect artifact files against modification through
-apply; a final digest check alone cannot prevent a later substitution. The Azure DevOps
-deployment pipeline is not implemented.
+apply; a final digest check alone cannot prevent a later substitution. The deployment
+draft retrieves a specified planning run and checks authenticated plan review and merged
+revision evidence, then stops without Azure credentials or apply. It does not yet implement
+protected locking, freshness collection, ledger persistence or automatic post-import
+verification. The local `invoke-dashboard-post-import.ps1` helper can generate and check a
+no-change plan against the two expected addresses while comparing the target state's
+lineage, serial and digest before and after planning. Its caller must authenticate the
+pending event, protect its inputs and outputs, hold the state lock, and retain the evidence;
+those controls are not supplied by the helper or wired into the draft pipeline.
 
 The read-only ARM observation helper hashes explicitly supplied resources and never
 claims complete discovery. It does not enumerate child resources or external dependencies,
@@ -150,6 +178,25 @@ An Azure DevOps approval ID alone is not a plan approval: the documented approva
 response identifies approvers and status but does not itself bind an artifact digest or
 pipeline run. The protected review process must establish and authenticate that binding
 before it can populate approval evidence for the deployment predicate.
+
+## Backend resource-group move
+
+On 2026-12-30 the owner authorized a one-time direct move of `terraformsaeheus2` from
+`terraform-rg` to `terraform-foundation-rg`, where `GlobalTerraformSecretsKV` already
+exists. Azure confirmed the destination. Two account-scoped and one container-scoped role
+assignment were recreated for the same principals and roles; all three are visible at the
+new scopes. The eight state-container entries retained their pre-move ETags and lengths,
+and the current identity can list them. No state was intentionally modified.
+
+Repository backend references now use the new group. The open PR and other consumers may
+still use old references; Azure DevOps code search did not establish complete coverage.
+Effective data-plane access for the individual service principals and existing pipelines
+remains unverified. A post-move role listing confirmed `fabric-sc` has an unconditional
+Storage Blob Data Contributor assignment at the account's new scope; a role listing is not
+an effective-access test. The direct move was a user-authorized exception for this operation,
+not an authorization for later direct deployments.
+
+See [Azure resource move guidance](https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription#checklist-before-moving-resources).
 
 Use workload identity federation or managed identity, never stored credentials. Keep shared
 resources and the backend outside workload ownership. Grant no access until its owner

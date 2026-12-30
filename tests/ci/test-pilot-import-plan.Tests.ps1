@@ -19,6 +19,8 @@ Describe 'Dashboard pilot import-only plan' {
         (Test-PilotImportPlan -Plan @{resource_changes=@($script:changes[0],$script:changes[1],$script:changes[1])} -ExpectedImports $script:expected).allowed | Should Be $false
         $extra=@{address='azurerm_portal_dashboard.extra';mode='managed';change=@{actions=@('no-op');importing=@{id="$($script:group)/providers/Microsoft.Portal/dashboards/extra"};after_unknown=@{}}}
         (Test-PilotImportPlan -Plan @{resource_changes=@($script:changes[0],$script:changes[1],$extra)} -ExpectedImports $script:expected).allowed | Should Be $false
+        $extraNoop=@{address='azurerm_portal_dashboard.extra';mode='managed';change=@{actions=@('no-op');after_unknown=@{}}}
+        (Test-PilotImportPlan -Plan @{resource_changes=@($script:changes[0],$script:changes[1],$extraNoop)} -ExpectedImports $script:expected).allowed | Should Be $false
         $wrong=$script:changes[1].Clone();$wrong.change=$script:changes[1].change.Clone();$wrong.change.importing=@{id="$($script:group)/providers/Microsoft.Portal/dashboards/other"}
         (Test-PilotImportPlan -Plan @{resource_changes=@($script:changes[0],$wrong)} -ExpectedImports $script:expected).allowed | Should Be $false
     }

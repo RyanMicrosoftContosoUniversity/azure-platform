@@ -3,11 +3,13 @@
 
 function Invoke-DashboardProviderInspection {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$ScratchRoot)
+    param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$ScratchRoot, [hashtable]$ExportSourceHashes)
     $denied=[pscustomobject]@{allowed=$false}
     $directory=$null;$saved=@();$cleared=$false
     try {
-        if(-not (Test-ReviewedDashboardSource -Root $Root).allowed){return $denied}
+        $sourceArgs=@{Root=$Root};$export=$PSBoundParameters.ContainsKey('ExportSourceHashes')
+        if($export){$sourceArgs.ExpectedHashes=$ExportSourceHashes}
+        if(-not (Test-ReviewedDashboardSource @sourceArgs).allowed){return $denied}
         $scratch=Get-Item -LiteralPath $ScratchRoot -ErrorAction Stop
         $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
         $scratchPath=[IO.Path]::GetFullPath($scratch.FullName).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
@@ -16,12 +18,30 @@ function Invoke-DashboardProviderInspection {
         $directory=New-Item -ItemType Directory -Path (Join-Path $scratch.FullName ('provider-review-'+[guid]::NewGuid().ToString('N'))) -ErrorAction Stop
         $local=Join-Path $directory.FullName 'root';$data=Join-Path $directory.FullName 'data'
         [void](New-Item -ItemType Directory -Path $local -ErrorAction Stop)
-        $hashes=Get-ReviewedDashboardSourceHashes
-        foreach($file in @('main.tf','variables.tf','imports.tf','.terraform.lock.hcl')){
+        $hashes=if($export){$ExportSourceHashes}else{Get-ReviewedDashboardSourceHashes}
+        $copy=@('main.tf','variables.tf','imports.tf','.terraform.lock.hcl')
+        if($export){$copy+=@('dashboard-properties.json')}
+        foreach($file in $copy){
             Copy-Item -LiteralPath (Join-Path $Root $file) -Destination (Join-Path $local $file) -ErrorAction Stop
             if((Get-FileHash -LiteralPath (Join-Path $local $file) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $hashes[$file]){return $denied}
         }
-        $versions=@'
+        $versions=if($export){@'
+terraform {
+  required_version = "= 1.13.4"
+  required_providers {
+    azurerm = {
+      source = "hashicorp/azurerm"
+      version = "= 4.80.0"
+    }
+  }
+  backend "local" {}
+}
+provider "azurerm" {
+  features {}
+  subscription_id = var.subscription_id
+  resource_provider_registrations = "none"
+}
+'@}else{@'
 terraform {
   required_version = "= 1.13.4"
   required_providers {
@@ -35,7 +55,7 @@ terraform {
 provider "azapi" {
   subscription_id = var.subscription_id
 }
-'@
+'@}
         [IO.File]::WriteAllText((Join-Path $local 'versions.tf'),$versions)
         $config=Join-Path $directory.FullName 'terraform.rc';[IO.File]::WriteAllText($config,'provider_installation { direct {} }')
         $saved=@(Get-ChildItem Env: | Where-Object { $_.Name -match '^(ARM_|AZURE_|TF_|TFE_|TERRAFORM_CONFIG$|SYSTEM_ACCESSTOKEN$|GH_TOKEN$|GITHUB_TOKEN$)' })
@@ -45,8 +65,8 @@ provider "azapi" {
         if($LASTEXITCODE -ne 0 -or (($version -join "`n") | ConvertFrom-Json -ErrorAction Stop).terraform_version -cne '1.13.4'){return $denied}
         $null=@(& terraform "-chdir=$local" init '-input=false' '-lockfile=readonly' '-no-color' 2>&1)
         if($LASTEXITCODE -ne 0){return $denied}
-        $result=Invoke-TerraformProviderInspection -Root $local -DataDirectory $data -ScratchRoot $scratch.FullName
-        if(-not $result.allowed -or -not (Test-ReviewedDashboardSource -Root $Root).allowed){return $denied}
+        $result=Invoke-TerraformProviderInspection -Root $local -DataDirectory $data -ScratchRoot $scratch.FullName -AzureRmApproved:$export
+        if(-not $result.allowed -or -not (Test-ReviewedDashboardSource @sourceArgs).allowed){return $denied}
         [pscustomobject]@{allowed=$true}
     } catch { $denied }
     finally {

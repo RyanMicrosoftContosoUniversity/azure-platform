@@ -30,7 +30,7 @@ Describe 'Protected saved-plan generation' {
             (Get-Content -Raw -LiteralPath $script:rendering).Trim() | Should Be 'protected readable plan'
             $script:overridesSeen | Should Be $false
             $env:TF_CLI_ARGS_plan | Should Be '-destroy'
-            @($script:commands | Where-Object {$_ -match ' init ' -and $_ -match 'storage_account_name=terraformsaeheus2' -and $_ -match 'container_name=tf-state-container' -and $_ -match 'key=workloads/pilot.tfstate'}).Count | Should Be 1
+            @($script:commands | Where-Object {$_ -match ' init ' -and $_ -match 'resource_group_name=terraform-foundation-rg' -and $_ -match 'storage_account_name=terraformsaeheus2' -and $_ -match 'container_name=tf-state-container' -and $_ -match 'key=workloads/pilot.tfstate'}).Count | Should Be 1
             @($script:commands | Where-Object {$_ -match ' apply '}).Count | Should Be 0
         } finally {if($null -eq $old){Remove-Item Env:TF_CLI_ARGS_plan -ErrorAction SilentlyContinue}else{$env:TF_CLI_ARGS_plan=$old}}
     }

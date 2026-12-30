@@ -1,0 +1,74 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: pullRequestNumber
+    type: number
+    default: 0
+  - name: commit
+    type: string
+    default: unset
+  - name: targetBranch
+    type: string
+    default: develop
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    persistCredentials: true
+
+  - task: DownloadSecureFile@1
+    name: trustPolicy
+    inputs:
+      secureFile: terraform-foundation-trust-policy.json
+
+  - pwsh: |
+      $ErrorActionPreference = 'Stop'
+      $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+      if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+          $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+          $env:TARGET_BRANCH -cnotin @($policy.targetBranches)) {
+        throw 'Protected pipeline trust policy rejected the requested target.'
+      }
+      . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+      try {
+        $env:GH_REVIEW_TOKEN = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+        & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/assert-trusted-revision.ps1') `
+          -Repository $policy.repository `
+          -PullRequestNumber ([int]$env:PR_NUMBER) `
+          -ExpectedCommit $env:PR_COMMIT `
+          -RequiredBase $env:TARGET_BRANCH `
+          -TrustedReviewers @($policy.trustedReviewers)
+      } finally {
+        Remove-Item Env:GH_REVIEW_TOKEN -ErrorAction SilentlyContinue
+        Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+      }
+    displayName: Verify reviewed revision and protected policy
+    env:
+      PR_NUMBER: ${{ parameters.pullRequestNumber }}
+      PR_COMMIT: ${{ parameters.commit }}
+      TARGET_BRANCH: ${{ parameters.targetBranch }}
+      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+
+  - task: AzureCLI@2
+    displayName: Verify dashboard read and temporary backend lease
+    inputs:
+      azureSubscription: fabric-sc
+      scriptType: pscore
+      scriptLocation: inlineScript
+      addSpnToEnvironment: false
+      useGlobalConfig: false
+      inlineScript: |
+        $ErrorActionPreference = 'Stop'
+        $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+        . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/test-deployment-identity.ps1')
+        $result = Test-DeploymentIdentityAccess -SubscriptionId $policy.subscriptionId
+        if (-not $result.allowed) {
+          if ($result.probeName) { Write-Warning "Probe cleanup requires attention: $($result.probeName)" }
+          throw 'Deployment identity access verification failed.'
+        }
+        Write-Host 'Dashboard reads and temporary backend write, lease, read and cleanup succeeded.'
+    env:
+      TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
