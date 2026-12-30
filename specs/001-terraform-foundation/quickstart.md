@@ -10,12 +10,17 @@
 3. Inspect relevant child/provider-managed resources,
    inherited policy, locks, identities and dependencies, and record unresolved entries.
    Validate actual resource ownership rather than assuming resource-group boundaries.
-4. Blob listing now works; five existing state documents in the specified container were
-   checked for exact pilot resource IDs. Review other known state locations and recheck
+4. The owner identified `terraformsaeheus2` as the sole Terraform state account; read-only
+   container discovery found only `tf-state-container`. Five state documents were checked
+   for exact pilot IDs, but the strict ownership review remains incomplete because some
+   managed instances have non-ARM or opaque identities. Resolve those instances and recheck
    that the chosen key is unused. Do not modify existing state during discovery.
-5. Review the selected dashboard pilot's owner, dependencies and group contents, and
+5. The user confirmed ownership of the subscription's resources. Review the dashboard
+   pilot's dependencies and group contents, and
    select one low-risk shared-resource pilot subject to the same ownership and state checks.
    Approve a separate isolated disposable test scope. Treat the subscription as production.
+   A read-only ARM query returned inherited management-group and subscription policy
+   assignments for the pilot; their effective implications still require review.
 6. Review the draft dashboard root and direct-AzAPI fallback in `plan.md`. Retain its
    private template in approved protected storage and provide it only to trusted pipeline
    jobs. If evaluating Azure Export for Terraform, use HCL-only mode in a new empty private
@@ -25,7 +30,7 @@ The current session's protected files include a reconciled map and dashboard pil
 (`foundation-reconciliation-full-20261229-221827.json` and
 `dashboard-pilot-review-20261229-221916.json`). Retain reviewed evidence in approved
 protected storage before relying on it beyond this session. Unresolved entries, inherited
-controls, existing-state locations and proposed keys remain review gates, not approvals.
+controls, opaque state identities and proposed keys remain review gates, not approvals.
 
 The pause-app source and legacy deployment path were reviewed read-only; see the session's
 protected `fabric-pause-baseline-review-20261230.json`. The source still references its

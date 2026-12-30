@@ -1,7 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 2.0.0 -> 3.0.0 (MAJOR: scoped exception to least privilege)
-Modified principles: VII. Deploy Through Azure DevOps Pipelines
+Version change: 3.0.0 -> 4.0.0 (MAJOR: changes mandatory provider and module rules)
+Modified principles: IV. Require No-Change Plans After Imports;
+VII. Deploy Through Azure DevOps Pipelines;
+VIII. Use AzAPI and Compatible Azure Verified Modules ->
+VIII. Export Existing Resources and Use Appropriate Providers
 Added principles: None
 Added sections: None
 Removed sections: None
@@ -44,9 +47,10 @@ files MUST be stored as access-controlled artifacts and MUST NOT be committed to
 because they may contain sensitive values.
 
 ### IV. Require No-Change Plans After Imports
-After importing existing resources into Terraform state, a plan MUST report no changes
-before the import work is considered complete or an apply is permitted. This confirms
-that configuration and state agree before further changes proceed.
+Existing resources MUST be adopted using a reviewed import-only plan that proposes no
+Azure resource changes. After importing them into Terraform state, a plan MUST report no
+changes before the import work is considered complete or any subsequent apply is
+permitted. This confirms that configuration and state agree before further changes proceed.
 
 ### V. Protect Shared Infrastructure from Workload Teardown
 Workload teardown MUST NOT destroy shared networking, DNS, Bastion, Fabric-LAW, policies,
@@ -74,15 +78,25 @@ only, the existing `fabric-sc` service connection in the Azure DevOps `Fabric` p
 be used despite its existing subscription-level Contributor and RBAC Administrator roles.
 This exception does not authorize adding or expanding permissions, applies to no other
 service connection or feature, and does not waive any other principle or deployment gate.
+Pipelines MUST prefer built-in Azure DevOps controls over custom automation when those
+controls satisfy the required review, authorization and integrity gates.
 
-### VIII. Use AzAPI and Compatible Azure Verified Modules
-Terraform configurations MUST use Microsoft's AzAPI provider to manage Azure resources.
-They MUST use Azure Verified Modules when those modules support the required resources
-and meet their lifecycle and import requirements; otherwise, a direct AzAPI resource may
-be used. Module provider dependencies MUST be checked before adoption. The HashiCorp
-AzureRM resource provider MUST NOT be introduced without explicit user approval. The
-Terraform Azure Storage backend is separate from the AzureRM resource provider and is not
-prohibited by this principle.
+### VIII. Export Existing Resources and Use Appropriate Providers
+Adoption of existing Azure resources MUST start with Azure Export for Terraform
+(`aztfexport`) in `--hcl-only` mode in an isolated directory. If the tool cannot export a
+required resource, the reason and an alternative configuration MUST be documented and
+reviewed. Generated configuration MUST be reviewed and sanitized before it is committed;
+secrets MUST remain outside Git. Where an approved backend exists, adoption MUST reuse it
+without modifying unrelated existing states.
+
+Exported resources SHOULD use the AzureRM provider for consistency; use of another provider
+MUST be justified and reviewed. AzAPI MAY be used when AzureRM does not support a required
+resource or to maintain existing AzAPI configurations. Direct
+generated resources MAY be retained for adoption even when Azure Verified Modules support
+them. Other configurations MUST use Azure Verified Modules when they support the required
+resources and meet lifecycle requirements; otherwise, direct resources MAY be used.
+Module provider dependencies MUST be checked before adoption. The Terraform Azure Storage
+backend is separate from the AzureRM resource provider.
 
 ### IX. Govern Subscription Vending
 When subscription vending is used, each request MUST be traceable, validated, and approved
@@ -124,4 +138,4 @@ PATCH for clarifications and non-semantic refinements. Compliance MUST be review
 each Terraform change, and the reviewed-plan and post-import no-change requirements MUST
 be verified before apply.
 
-**Version**: 3.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-29
+**Version**: 4.0.0 | **Ratified**: TODO(RATIFICATION_DATE): original adoption date unknown | **Last Amended**: 2026-12-30
