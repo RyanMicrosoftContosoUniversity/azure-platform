@@ -80,6 +80,8 @@ cannot describe (such as a Dev Center catalog with no access token).
 The pipeline refuses AzAPI resources, resources outside the named group, virtual networks,
 subnets, Bastion, DNS, policies, `Fabric-LAW` and the state storage account. It also refuses
 resources whose IDs are not Azure Resource Manager IDs.
+Create plans also reject resources whose group name is missing, unknown, or outside the
+named group, including resource types that do not expose a `resource_group_name`.
 
 It is separate from the foundation's protected plan and deploy pipelines described below.
 It has no import ledger or protected-branch checks: anyone who can queue it and complete the

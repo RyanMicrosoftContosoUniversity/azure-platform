@@ -3,7 +3,7 @@
 $group = '/subscriptions/sub/resourceGroups/app-rg'
 
 function New-Change($Type, $Action, $Id, $Name = 'app-rg') {
-    $resource = [pscustomobject]@{ id = $Id; name = $Name; resource_group_name = $null }
+    $resource = [pscustomobject]@{ id = $Id; name = $Name; resource_group_name = $Name }
     [pscustomobject]@{ address = "$Type.x"; mode = 'managed'; type = $Type
         change = [pscustomobject]@{ actions = @($Action); before = $resource; after = $resource } }
 }
@@ -37,6 +37,64 @@ Describe 'Test-WorkloadPlan' {
             (Get-Problem destroy @($rg, (New-Change $type delete "$group/providers/a/b/c"))).Count | Should Not Be 0
         }
         (Get-Problem destroy @($rg, (New-Change azurerm_log_analytics_workspace delete "$group/providers/x/workspaces/Fabric-LAW"))).Count | Should Not Be 0
+    }
+}
+
+Describe 'Create plan resource group scope' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot '..\..\scripts\ci\test-workload-plan.ps1')
+        function New-ScopeChange($Type, $After, $Unknown = @{}, $Action = 'create') {
+            [pscustomobject]@{
+                address = "$Type.example"; mode = 'managed'; type = $Type
+                change = [pscustomobject]@{ actions = @($Action); after = $After; after_unknown = $Unknown }
+            }
+        }
+        function Get-ScopeProblems($Change) {
+            $group = New-ScopeChange 'azurerm_resource_group' @{ name = 'app-rg' }
+            $plan = [pscustomobject]@{ errored = $false; resource_changes = @($group, $Change) }
+            @(Test-WorkloadPlan -Plan $plan -Action create -SubscriptionId sub -ResourceGroup app-rg)
+        }
+    }
+    It 'rejects subscription-scoped role assignments and missing or unknown group targets' {
+        $role = New-ScopeChange 'azurerm_role_assignment' @{ scope = '/subscriptions/sub' }
+        @(Get-ScopeProblems $role).Count | Should -BeGreaterThan 0
+        foreach ($target in @($null, '', '  ', 'other-rg')) {
+            $change = New-ScopeChange 'azurerm_static_web_app' @{ resource_group_name = $target }
+            @(Get-ScopeProblems $change).Count | Should -BeGreaterThan 0
+        }
+        foreach ($unknown in @(@{ resource_group_name = $true }, @{ resource_group_name = 'false' }, $true)) {
+            $change = New-ScopeChange 'azurerm_static_web_app' @{ resource_group_name = 'app-rg' } $unknown
+            @(Get-ScopeProblems $change).Count | Should -BeGreaterThan 0
+        }
+    }
+    It 'requires a known matching name for resource groups and no-op resources too' {
+        foreach ($unknown in @(@{ name = $true }, $true)) {
+            $change = New-ScopeChange 'azurerm_resource_group' @{ name = 'app-rg' } $unknown
+            @(Get-ScopeProblems $change).Count | Should -BeGreaterThan 0
+        }
+        $change = New-ScopeChange 'azurerm_resource_group' @{}
+        @(Get-ScopeProblems $change).Count | Should -BeGreaterThan 0
+        $change = New-ScopeChange 'azurerm_static_web_app' @{} @{} 'no-op'
+        @(Get-ScopeProblems $change).Count | Should -BeGreaterThan 0
+    }
+    It 'accepts known matching resource groups for creates and resumed creates' {
+        foreach ($action in @('create', 'no-op')) {
+            $change = New-ScopeChange 'azurerm_static_web_app' @{ resource_group_name = 'APP-RG' } @{ resource_group_name = $false } $action
+            @(Get-ScopeProblems $change).Count | Should -Be 0
+        }
+    }
+    It 'preserves existing import and destroy scope checks' {
+        $group = '/subscriptions/sub/resourceGroups/app-rg'
+        foreach ($case in @(@('import', 'no-op'), @('destroy', 'delete'))) {
+            $changes = @(
+                @{ address = 'azurerm_resource_group.x'; type = 'azurerm_resource_group'; mode = 'managed'; change = @{ actions = @($case[1]); before = @{ id = $group } } }
+                @{ address = 'azurerm_static_web_app.x'; type = 'azurerm_static_web_app'; mode = 'managed'; change = @{ actions = @($case[1]); before = @{ id = "$group/providers/Microsoft.Web/staticSites/site" } } }
+            )
+            $plan = @{ errored = $false; resource_changes = $changes }
+            @(Test-WorkloadPlan -Plan $plan -Action $case[0] -SubscriptionId sub -ResourceGroup app-rg).Count | Should -Be 0
+            $changes[1].change.before.id = '/subscriptions/sub/resourceGroups/other/providers/Microsoft.Web/staticSites/site'
+            @(Test-WorkloadPlan -Plan $plan -Action $case[0] -SubscriptionId sub -ResourceGroup app-rg).Count | Should -BeGreaterThan 0
+        }
     }
 }
 
