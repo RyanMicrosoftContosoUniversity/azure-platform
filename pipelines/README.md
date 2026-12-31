@@ -48,15 +48,31 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` imports, destroys or recreates one disposable workload. Choose the
-`workload` and `action`; each run plans, waits for manual approval, then applies that plan.
+`workload-lifecycle.yml` currently has **no approved workloads**. Initialization and planning
+are hard-blocked until checks for reviewed, append-only ownership records in a separate
+container and a per-state Azure DevOps environment lock are implemented and those controls
+are configured and verified. Records must bind
+the workload, exact state key, owner, approved resources and review digest. The environment
+lock must span verification through initialization; Terraform's native backend lease is also
+required for state operations. No state ownership checks are implemented in this path yet.
+All applies are also blocked.
+The lifecycle does not yet have a trusted approved baseline or a protected lock covering
+fresh observation through apply. A new plan will be required after those are configured.
+The baseline must cover the plan digest, state freshness and the exact in-scope resource IDs
+and relevant properties; resource-group inventory and state-key checks remain separate gates.
 
-1. `import`: adopts existing resources. The plan must change nothing.
-2. `destroy`: deletes the workload. Stops if the group holds anything Terraform does not track.
-3. `create`: builds it again from configuration. Data and site content are not restored.
+1. `import`: plans adoption of existing resources. The plan must change nothing.
+2. `destroy`: currently blocked. Group listings do not establish complete child and extension
+   resource coverage or external dependencies, and no lock spans the final check and apply.
+3. `create`: plans a rebuild from configuration. Data and site content are not restored.
 
 The workload name is the folder under `stacks\resource-groups`, the resource group name and
-the state key `resource-groups/<name>.tfstate`. To add a workload, its folder needs:
+the state key `resource-groups/<name>.tfstate`. A marker is an ownership and lifecycle
+authorization, not an indication of importance. Before adding one, verify ownership,
+dependencies, private inputs, state ownership, drift checks and recreation. Keep dashboard
+and other production stacks gated until those requirements are proven; shared,
+service-managed and critical observability resources must not be marked without that proof.
+To add an approved workload, its folder needs:
 
 - AzureRM resources, including the resource group
 - `versions.tf` with a partial `azurerm` backend (no `key`), and `.terraform.lock.hcl`
@@ -67,10 +83,8 @@ the state key `resource-groups/<name>.tfstate`. To add a workload, its folder ne
 
 [my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
 `scripts\new-workload-stack.ps1 -Name <group> -Location <region>` creates these files for a
-resource group; add the group's other resources, then add the name to `values`.
-
-`dashboards` also needs the secret pipeline variable `dashboardsDataFactoryId`: the resource
-ID of the Data Factory its charts point at. The factory is not part of the stack.
+resource group without a marker; add the group's other resources and complete the review
+before adding a marker and replacing the `no-approved-workload` sentinel in `values`.
 
 A recreated web app gets a new hostname. `containers-web-app-rg` runs on an App Service plan
 in `az-web-app-rg`, which must exist first.
@@ -83,6 +97,8 @@ cannot describe (such as a Dev Center catalog with no access token).
 The pipeline refuses AzAPI resources, resources outside the named group, virtual networks,
 subnets, Bastion, DNS, policies, `Fabric-LAW` and the state storage account. It also refuses
 resources whose IDs are not Azure Resource Manager IDs.
+Create plans also reject resources whose group name is missing, unknown, or outside the
+named group, including resource types that do not expose a `resource_group_name`.
 
 It is separate from the foundation's protected plan and deploy pipelines described below.
 It has no import ledger or protected-branch checks: anyone who can queue it and complete the
@@ -161,6 +177,13 @@ its lifetime, so an indefinitely repeating extension is not a valid renewal stra
 Policy administration, independent deletion detection, writer permissions
 and recovery remain to be designed and verified; in particular, `fabric-sc` has broad
 existing permissions and must not be assumed unable to alter the store or its policy.
+The container and policy require separate review. Before enabling any import or apply,
+verify immutable append-only retention for the full managed-stack lifetime, independent
+writer and administrator restrictions (`fabric-sc` must not administer the ledger),
+independent deletion and version detection, and event logging. The implementation must
+hold a lock covering the exact state key and its ledger record from durable pending
+recording through durable no-change verification. Interrupted or failed verification
+must leave a pending record that blocks subsequent applies.
 `scripts\ci\test-import-ledger-chain.ps1` validates ordered pending and verified record
 payloads against a supplied sequence-and-digest anchor, including interrupted events and
 state-identity conflicts. It does not authenticate or retain that anchor, read Azure storage,

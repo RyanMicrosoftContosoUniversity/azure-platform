@@ -30,12 +30,18 @@ function Test-WorkloadPlan {
         }
         if ($Action -eq 'create') {
             # IDs are unknown before creation, so check the group names instead.
-            $target = if ($item.type -eq 'azurerm_resource_group') { $resource.name } else { $resource.resource_group_name }
-            if ($item.type -eq 'azurerm_role_assignment' -and
-                (-not $target -or $target -cne $ResourceGroup)) {
-                "$($item.address): role assignment has no verified resource-group target."
+            $field = if ($item.type -eq 'azurerm_resource_group') { 'name' } else { 'resource_group_name' }
+            $target = $resource.$field
+            $unknown = $item.change.after_unknown
+            if ($unknown -is [bool]) { $unknownTarget = $unknown }
+            elseif ($null -eq $unknown) { $unknownTarget = $false }
+            elseif ($unknown -is [System.Collections.IDictionary] -or $unknown -is [pscustomobject]) {
+                $flag = $unknown.$field
+                $unknownTarget = $null -ne $flag -and ($flag -isnot [bool] -or $flag)
+            } else { $unknownTarget = $true }
+            if ($unknownTarget -or $target -isnot [string] -or [string]::IsNullOrWhiteSpace($target) -or $target -ine $ResourceGroup) {
+                "$($item.address): resource group target is missing, unknown or outside $ResourceGroup."
             }
-            if ($target -and $target -ne $ResourceGroup) { "$($item.address): targets another resource group." }
         } elseif ($resource.id -ne $groupId -and "$($resource.id)" -notlike "$groupId/*") {
             "$($item.address): is outside resource group $ResourceGroup."
         }
