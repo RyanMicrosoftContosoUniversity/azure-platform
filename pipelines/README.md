@@ -41,11 +41,12 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` imports, destroys or recreates one disposable workload. Choose the
+`workload-lifecycle.yml` imports or recreates one disposable workload. Choose the
 `workload` and `action`; each run plans, waits for manual approval, then applies that plan.
 
 1. `import`: adopts existing resources. The plan must change nothing.
-2. `destroy`: deletes the workload. Stops if the group holds anything Terraform does not track.
+2. `destroy`: currently blocked. Group listings do not establish complete child and extension
+   resource coverage or external dependencies, and no lock spans the final check and apply.
 3. `create`: builds it again from configuration. Data and site content are not restored.
 
 The workload name is the folder under `stacks\resource-groups`, the resource group name and

@@ -8,6 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'test-workload-plan.ps1')
+. (Join-Path $PSScriptRoot 'get-resource-group-contents.ps1')
 
 # The workload name is the folder name, the resource group name and the state key.
 if ($Workload -notmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid workload name.' }
@@ -28,11 +29,18 @@ function Read-Plan { Invoke-Terraform show -json $planFile | ConvertFrom-Json }
 
 function Assert-GroupContents($Plan) {
     if ($Action -ne 'destroy') { return }
-    $ids = @(az resource list --resource-group $Workload --query '[].id' -o tsv)
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to list the resource group.' }
+    $groupId = "/subscriptions/$subscription/resourceGroups/$Workload"
+    $contents = Get-ResourceGroupContents -GroupId $groupId
+    if ($contents.listingComplete -isnot [bool] -or -not $contents.listingComplete) {
+        throw 'Unable to obtain a complete resource group listing.'
+    }
     $planned = @($Plan.resource_changes | ForEach-Object { $_.change.before.id })
-    $untracked = @($ids | Where-Object { $_ -and $_ -notin $planned })
+    $untracked = @($contents.resourceIds | Where-Object { $_ -and $_ -notin $planned })
     if ($untracked.Count) { throw "The resource group contains resources Terraform does not track: $($untracked -join ', ')" }
+    if ($contents.coverageComplete -isnot [bool] -or -not $contents.coverageComplete) {
+        throw 'Resource group child and extension resource coverage is incomplete.'
+    }
+    throw 'Destroy is disabled: complete dependency evidence and a lock held across the final check and apply are unavailable.'
 }
 
 $subscription = az account show --query id -o tsv
@@ -66,7 +74,10 @@ if ($Phase -eq 'plan') {
 if (-not $ExpectedDigest -or (Get-FileHash -LiteralPath $planFile -Algorithm SHA256).Hash -cne $ExpectedDigest) {
     throw 'The downloaded plan does not match the approved plan.'
 }
-if ($Action -eq 'destroy') { Assert-GroupContents (Read-Plan) }
+$plan = Read-Plan
+$problems = @(Test-WorkloadPlan -Plan $plan -Action $Action -SubscriptionId $subscription -ResourceGroup $Workload)
+if ($problems.Count) { throw "Unsafe plan:`n$($problems -join "`n")" }
+Assert-GroupContents $plan
 Invoke-Terraform apply -input=false -no-color $planFile
 
 if ($Action -eq 'destroy') {

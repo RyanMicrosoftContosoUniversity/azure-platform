@@ -62,4 +62,108 @@ Describe 'Workload lifecycle script refusals' {
             $message | Should Match 'Invalid workload name|not marked as a disposable'
         }
     }
+
+    Describe 'Workload destroy safeguards' {
+        BeforeAll {
+            $script:lifecycle = Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-workload-lifecycle.ps1'
+            function New-DestroyChange($Type, $Id) {
+                [pscustomobject]@{
+                    address = "$Type.x"; mode = 'managed'; type = $Type
+                    change = [pscustomobject]@{ actions = @('delete'); before = @{ id = $Id; name = 'my-first-static-web-app' } }
+                }
+            }
+            function global:az {
+                $global:LASTEXITCODE = 0
+                if ($args[0] -eq 'account' -and $args[1] -eq 'show') { return 'sub' }
+                if ($args[0] -eq 'account' -and $args[1] -eq 'get-access-token') { return 'test-token' }
+                throw 'Unexpected Azure command'
+            }
+            function global:terraform {
+                $global:LASTEXITCODE = 0
+                if ($args[1] -eq 'show') { return $global:workloadTestPlan }
+                if ($args[1] -eq 'apply') { $global:workloadTestApplied = $true }
+            }
+        }
+        AfterAll {
+            Remove-Item Function:\az, Function:\terraform -ErrorAction SilentlyContinue
+            Remove-Variable workloadTestPlan, workloadTestApplied, workloadTestResource, workloadTestExtra, workloadTestPage -Scope Global -ErrorAction SilentlyContinue
+        }
+        BeforeEach {
+            $script:workload = 'my-first-static-web-app'
+            $script:groupId = "/subscriptions/sub/resourceGroups/$($script:workload)"
+            $script:resourceId = "$($script:groupId)/providers/Microsoft.Web/sites/site"
+            $global:workloadTestResource = $script:resourceId
+            $global:workloadTestPlan = [pscustomobject]@{
+                errored = $false
+                resource_changes = @(
+                    (New-DestroyChange azurerm_resource_group $script:groupId),
+                    (New-DestroyChange azurerm_static_web_app $script:resourceId)
+                )
+            } | ConvertTo-Json -Depth 20 -Compress
+            $global:workloadTestApplied = $false
+            Set-Content -LiteralPath (Join-Path $TestDrive 'approved.tfplan') -Value 'plan'
+            $script:digest = (Get-FileHash -LiteralPath (Join-Path $TestDrive 'approved.tfplan') -Algorithm SHA256).Hash
+        }
+        It 'blocks an untracked nested or extension resource in the current listing' {
+            foreach ($extra in @("$($script:resourceId)/slots/staging", "$($script:resourceId)/providers/Microsoft.Authorization/locks/lock")) {
+                $global:workloadTestExtra = $extra
+                Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }, @{ id = $global:workloadTestExtra }) } }
+                { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                    Should -Throw '*resources Terraform does not track*'
+                $global:workloadTestApplied | Should -Be $false
+            }
+        }
+        It 'blocks even a matching listing when nested resources or external dependencies may be undiscovered' {
+            Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }) } }
+            { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                Should -Throw '*coverage is incomplete*'
+            $global:workloadTestApplied | Should -Be $false
+        }
+        It 're-reads the group on apply rather than relying on the planning observation' {
+            Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }) } }
+            { & $script:lifecycle -Phase plan -Action destroy -Workload $script:workload -PlanDirectory $TestDrive } |
+                Should -Throw '*coverage is incomplete*'
+            $global:workloadTestExtra = "$($script:resourceId)/slots/new"
+            Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }, @{ id = $global:workloadTestExtra }) } }
+            { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                Should -Throw '*resources Terraform does not track*'
+            $global:workloadTestApplied | Should -Be $false
+        }
+        It 'blocks incomplete or unavailable listings' {
+            foreach ($page in @(@{}, @{ value = @(); nextLink = 'https://example.invalid/next' })) {
+                $global:workloadTestPage = $page
+                Mock Invoke-RestMethod { $global:workloadTestPage }
+                { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                    Should -Throw '*complete resource group listing*'
+                $global:workloadTestApplied | Should -Be $false
+            }
+            Mock Invoke-RestMethod { throw 'Forbidden' }
+            { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                Should -Throw '*complete resource group listing*'
+            $global:workloadTestApplied | Should -Be $false
+        }
+        It 'rejects a saved destroy plan presented as another action' {
+            foreach ($action in @('create', 'import')) {
+                { & $script:lifecycle -Phase apply -Action $action -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                    Should -Throw '*Unsafe plan*'
+                $global:workloadTestApplied | Should -Be $false
+            }
+        }
+        It 'continues to apply valid import and create plans' {
+            foreach ($action in @('import', 'create')) {
+                $operation = if ($action -eq 'import') { 'no-op' } else { 'create' }
+                $resource = @{ id = $script:groupId; name = $script:workload }
+                $global:workloadTestPlan = @{
+                    errored = $false
+                    resource_changes = @(@{
+                        address = 'azurerm_resource_group.x'; mode = 'managed'; type = 'azurerm_resource_group'
+                        change = @{ actions = @($operation); before = $resource; after = $resource }
+                    })
+                } | ConvertTo-Json -Depth 20 -Compress
+                $global:workloadTestApplied = $false
+                & $script:lifecycle -Phase apply -Action $action -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest
+                $global:workloadTestApplied | Should -Be $true
+            }
+        }
+    }
 }
