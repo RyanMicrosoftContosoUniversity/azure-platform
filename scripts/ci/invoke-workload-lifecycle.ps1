@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'test-workload-plan.ps1')
 . (Join-Path $PSScriptRoot 'get-resource-group-contents.ps1')
+. (Join-Path $PSScriptRoot 'assert-workload-initialization.ps1')
 
 # The workload name is the folder name, the resource group name and the state key.
 if ($Workload -notmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid workload name.' }
@@ -18,6 +19,7 @@ if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -Raw -LiteralPath $ma
     -not (Get-Content -Raw -LiteralPath $marker | ConvertFrom-Json).disposable) {
     throw "'$Workload' is not marked as a disposable workload."
 }
+Assert-WorkloadInitialization
 $planFile = Join-Path $PlanDirectory 'approved.tfplan'
 
 function Invoke-Terraform {

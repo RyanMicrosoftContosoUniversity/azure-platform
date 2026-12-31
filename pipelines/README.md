@@ -41,7 +41,14 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` currently has **no approved workloads**, and all applies are blocked.
+`workload-lifecycle.yml` currently has **no approved workloads**. Initialization and planning
+are hard-blocked until checks for reviewed, append-only ownership records in a separate
+container and a per-state Azure DevOps environment lock are implemented and those controls
+are configured and verified. Records must bind
+the workload, exact state key, owner, approved resources and review digest. The environment
+lock must span verification through initialization; Terraform's native backend lease is also
+required for state operations. No state ownership checks are implemented in this path yet.
+All applies are also blocked.
 The lifecycle does not yet have a trusted approved baseline or a protected lock covering
 fresh observation through apply. A new plan will be required after those are configured.
 The baseline must cover the plan digest, state freshness and the exact in-scope resource IDs

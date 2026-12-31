@@ -160,6 +160,7 @@ Describe 'Workload lifecycle script refusals' {
     Describe 'Workload destroy safeguards' {
         BeforeAll {
             $script:lifecycle = Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-workload-lifecycle.ps1'
+            . (Join-Path $PSScriptRoot '..\..\scripts\ci\assert-workload-initialization.ps1')
             function New-DestroyChange($Type, $Id) {
                 [pscustomobject]@{
                     address = "$Type.x"; mode = 'managed'; type = $Type
@@ -183,6 +184,7 @@ Describe 'Workload lifecycle script refusals' {
             Remove-Variable workloadTestPlan, workloadTestApplied, workloadTestResource, workloadTestExtra, workloadTestPage -Scope Global -ErrorAction SilentlyContinue
         }
         BeforeEach {
+            Mock Assert-WorkloadInitialization {}
             Mock Test-Path { $true } -ParameterFilter { $LiteralPath -like '*/my-first-static-web-app/disposable.json' }
             Mock Get-Content { '{ "disposable": true }' } -ParameterFilter { $LiteralPath -like '*/my-first-static-web-app/disposable.json' }
             $script:workload = 'my-first-static-web-app'

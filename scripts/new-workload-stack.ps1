@@ -21,9 +21,28 @@ function Save($File, $Text) {
     [IO.File]::WriteAllText((Join-Path (Resolve-Path $stack) $File), ($Text -replace "`r`n", "`n") + "`n")
 }
 
+function ConvertTo-HclString($Value) {
+    $json = ConvertTo-Json -InputObject ([string]$Value) -Compress
+    $json = [regex]::Replace($json, '\\(?:\\|b|f)', {
+        param($match)
+        switch -CaseSensitive ($match.Value) {
+            '\b' { '\u0008' }
+            '\f' { '\u000c' }
+            default { $match.Value }
+        }
+    })
+    $json.Replace('${', '$${').Replace('%{', '%%{')
+}
+
 $tagBlock = ''
 if ($Tags.Count) {
-    $lines = $Tags.Keys | Sort-Object | ForEach-Object { "    `"$_`" = `"$($Tags[$_])`"" }
+    $escapedTags = @($Tags.Keys | Sort-Object | ForEach-Object {
+        $key = ConvertTo-HclString $_
+        $value = ConvertTo-HclString $Tags[$_]
+        [pscustomobject]@{ key = $key; value = $value; width = [Globalization.StringInfo]::ParseCombiningCharacters($key).Length }
+    })
+    $width = ($escapedTags | Measure-Object -Property width -Maximum).Maximum
+    $lines = $escapedTags | ForEach-Object { "    $($_.key)$(' ' * ($width - $_.width)) = $($_.value)" }
     $tagBlock = "`n  tags = {`n$($lines -join "`n")`n  }"
 }
 
