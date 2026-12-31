@@ -56,7 +56,7 @@ Describe 'Workload lifecycle script refusals' {
     $lifecycle = Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-workload-lifecycle.ps1'
 
     It 'refuses unmarked workloads and path tricks before calling Azure or Terraform' {
-        foreach ($workload in 'fabric-rg', '..', 'dashboards') {
+        foreach ($workload in 'fabric-rg', '..', 'terraform-foundation-rg') {
             $message = ''
             try { & $lifecycle -Phase plan -Action destroy -Workload $workload -PlanDirectory $TestDrive } catch { $message = "$_" }
             $message | Should Match 'Invalid workload name|not marked as a disposable'

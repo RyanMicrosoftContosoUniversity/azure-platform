@@ -1,5 +1,5 @@
 Describe 'Dashboard stack with mocked provider' {
-    It 'keeps Data Factory external, detects dashboard changes, and guards group deletion' {
+    It 'keeps Data Factory external, detects dashboard changes, and allows teardown' {
         $root = Join-Path $TestDrive 'dashboard'
         $data = Join-Path $TestDrive 'terraform-data'
         [void](New-Item -ItemType Directory -Path $root -Force)
@@ -36,10 +36,8 @@ Describe 'Dashboard stack with mocked provider' {
             @($changes | Where-Object { $_.address -eq 'azurerm_portal_dashboard.dashboard' -and ($_.change.actions -join ',') -eq 'update' }).Count | Should Be 1
             @($changes | Where-Object { $_.address -eq 'azurerm_resource_group.resource_group' -and ($_.change.actions -join ',') -eq 'no-op' }).Count | Should Be 1
             $changes.Count | Should Be 2
-            $exitCode | Should Not Be 0
-            $diagnostics=@($events | Where-Object { $_.type -eq 'diagnostic' -and $_.diagnostic.severity -eq 'error' })
-            $diagnostics.Count | Should Be 1
-            $diagnostics[0].diagnostic.summary | Should Be 'Instance cannot be destroyed'
+            $exitCode | Should Be 0
+            @($events | Where-Object { $_.type -eq 'diagnostic' -and $_.diagnostic.severity -eq 'error' }).Count | Should Be 0
         } finally {
             Get-ChildItem Env: | Where-Object { $_.Name -match '^(ARM_|AZURE_|TF_VAR_|TF_CLI_ARGS|TF_DATA_DIR$|TF_WORKSPACE$|SYSTEM_ACCESSTOKEN$)' } | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
             foreach($item in $saved) { Set-Item -LiteralPath "Env:$($item.Name)" -Value $item.Value }

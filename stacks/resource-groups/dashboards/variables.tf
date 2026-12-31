@@ -4,6 +4,12 @@ variable "subscription_id" {
   nullable    = false
 }
 
+variable "import_existing" {
+  description = "False when creating the resources again after a destroy."
+  type        = bool
+  default     = true
+}
+
 variable "data_factory_resource_id" {
   description = "Resource ID of the Data Factory referenced by the dashboard."
   type        = string

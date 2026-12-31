@@ -20,6 +20,19 @@ the state key `resource-groups/<name>.tfstate`. To add a workload, its folder ne
 - its name in the `workload` parameter's `values` list in `workload-lifecycle.yml`
 
 [my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
+`scripts\new-workload-stack.ps1 -Name <group> -Location <region>` creates these files for a
+resource group; add the group's other resources, then add the name to `values`.
+
+`dashboards` also needs the secret pipeline variable `dashboardsDataFactoryId`: the resource
+ID of the Data Factory its charts point at. The factory is not part of the stack.
+
+A recreated web app gets a new hostname. `containers-web-app-rg` runs on an App Service plan
+in `az-web-app-rg`, which must exist first.
+
+Groups are left out when recreating them from configuration would not give back what was
+there: groups holding data or deployed code, Azure-managed groups, shared networking, the
+state backend, groups with identity access that would be lost, and resources the provider
+cannot describe (such as a Dev Center catalog with no access token).
 
 The pipeline refuses AzAPI resources, resources outside the named group, virtual networks,
 subnets, Bastion, DNS, policies, `Fabric-LAW` and the state storage account. It also refuses

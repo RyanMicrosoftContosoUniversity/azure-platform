@@ -2,8 +2,10 @@
 
 This draft is based on an isolated Azure Export for Terraform HCL-only export of the
 existing dashboard and resource group. It uses AzureRM 4.80.0 and Terraform 1.13.4. The
-group has `prevent_destroy`; Data Factory references remain outside this stack. Automatic
-Azure resource-provider registration is disabled.
+stack is marked disposable, so the [workload lifecycle pipeline](../../../pipelines/README.md)
+can destroy and recreate it; Data Factory references remain outside this stack. Automatic
+Azure resource-provider registration is disabled. The older reviewed-dashboard import workflow
+pins source hashes that do not match these files, so it refuses them.
 
 The dashboard layout, charts and settings are in `dashboard-properties.json`. Supply
 `subscription_id` and the external `data_factory_resource_id` separately; the template
@@ -17,6 +19,8 @@ existing state ownership, dependencies and an unused key before import. An isola
 export-derived local preview proposed two imports with no resource changes; it was not an
 apply and does not establish target-state acceptance. Use the reviewed Azure DevOps
 workflow for the import-only apply, then record a no-change plan before subsequent applies.
+In the lifecycle pipeline, the factory ID comes from the secret variable
+`dashboardsDataFactoryId`.
 
 ## Recreation plan
 
