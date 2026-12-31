@@ -41,7 +41,7 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` can plan one disposable workload, but **all applies are blocked**.
+`workload-lifecycle.yml` currently has **no approved workloads**, and all applies are blocked.
 The lifecycle does not yet have a trusted approved baseline or a protected lock covering
 fresh observation through apply. A new plan will be required after those are configured.
 The baseline must cover the plan digest, state freshness and the exact in-scope resource IDs
@@ -53,7 +53,12 @@ and relevant properties; resource-group inventory and state-key checks remain se
 3. `create`: plans a rebuild from configuration. Data and site content are not restored.
 
 The workload name is the folder under `stacks\resource-groups`, the resource group name and
-the state key `resource-groups/<name>.tfstate`. To add a workload, its folder needs:
+the state key `resource-groups/<name>.tfstate`. A marker is an ownership and lifecycle
+authorization, not an indication of importance. Before adding one, verify ownership,
+dependencies, private inputs, state ownership, drift checks and recreation. Keep dashboard
+and other production stacks gated until those requirements are proven; shared,
+service-managed and critical observability resources must not be marked without that proof.
+To add an approved workload, its folder needs:
 
 - AzureRM resources, including the resource group
 - `versions.tf` with a partial `azurerm` backend (no `key`), and `.terraform.lock.hcl`
@@ -64,10 +69,8 @@ the state key `resource-groups/<name>.tfstate`. To add a workload, its folder ne
 
 [my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
 `scripts\new-workload-stack.ps1 -Name <group> -Location <region>` creates these files for a
-resource group; add the group's other resources, then add the name to `values`.
-
-`dashboards` also needs the secret pipeline variable `dashboardsDataFactoryId`: the resource
-ID of the Data Factory its charts point at. The factory is not part of the stack.
+resource group without a marker; add the group's other resources and complete the review
+before adding a marker and replacing the `no-approved-workload` sentinel in `values`.
 
 A recreated web app gets a new hostname. `containers-web-app-rg` runs on an App Service plan
 in `az-web-app-rg`, which must exist first.

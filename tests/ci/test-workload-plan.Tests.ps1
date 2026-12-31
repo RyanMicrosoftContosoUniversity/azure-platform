@@ -106,7 +106,43 @@ Describe 'Workload lifecycle pipeline pick list' {
         $listed = @([regex]::Matches($block, '(?m)^\s*- (\S+)') | ForEach-Object { $_.Groups[1].Value })
         $marked = @(Get-ChildItem (Join-Path $root 'stacks\resource-groups\*\disposable.json') |
             ForEach-Object { $_.Directory.Name })
+        if (-not $marked.Count) { $listed | Should Be 'no-approved-workload'; return }
         ($listed | Sort-Object) -join ',' | Should Be (($marked | Sort-Object) -join ',')
+    }
+}
+
+Describe 'Workload lifecycle marker gating' {
+    BeforeAll {
+        $script:root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $script:lifecycle = Join-Path $script:root 'scripts/ci/invoke-workload-lifecycle.ps1'
+    }
+    It 'keeps unverified stacks and the pipeline sentinel unmarked and refuses them before Azure' {
+        $names = @('dashboards', 'defaultresourcegroup-ccan', 'defaultresourcegroup-eus', 'no-approved-workload')
+        foreach ($name in $names) {
+            Test-Path (Join-Path $script:root "stacks/resource-groups/$name/disposable.json") | Should -BeFalse
+            { & $script:lifecycle -Phase plan -Action import -Workload $name -PlanDirectory $TestDrive } |
+                Should -Throw '*not marked as a disposable workload*'
+        }
+    }
+    It 'offers only the sentinel when no markers have been approved' {
+        $yaml = Get-Content -Raw (Join-Path $script:root 'pipelines/workload-lifecycle.yml')
+        $block = [regex]::Match($yaml, '(?s)- name: workload\b.*?values:(.*?)- name: action').Groups[1].Value
+        $listed = @([regex]::Matches($block, '(?m)^\s*- (\S+)') | ForEach-Object { $_.Groups[1].Value })
+        $marked = @(Get-ChildItem (Join-Path $script:root 'stacks/resource-groups/*/disposable.json'))
+        $marked.Count | Should -Be 0
+        $listed.Count | Should -Be 1
+        $listed[0] | Should -BeExactly 'no-approved-workload'
+    }
+    It 'generates a candidate stack without authorizing it' {
+        $scratch = Join-Path $TestDrive 'generator'
+        New-Item -ItemType Directory -Force -Path (Join-Path $scratch 'scripts'), (Join-Path $scratch 'stacks/resource-groups/my-first-static-web-app') | Out-Null
+        Copy-Item (Join-Path $script:root 'scripts/new-workload-stack.ps1') (Join-Path $scratch 'scripts')
+        foreach ($file in @('versions.tf', 'variables.tf', '.terraform.lock.hcl')) {
+            Copy-Item -LiteralPath (Join-Path $script:root "stacks/resource-groups/my-first-static-web-app/$file") -Destination (Join-Path $scratch 'stacks/resource-groups/my-first-static-web-app')
+        }
+        & (Join-Path $scratch 'scripts/new-workload-stack.ps1') -Name 'candidate' -Location 'eastus2'
+        Test-Path (Join-Path $scratch 'stacks/resource-groups/candidate/main.tf') | Should -BeTrue
+        Test-Path (Join-Path $scratch 'stacks/resource-groups/candidate/disposable.json') | Should -BeFalse
     }
 }
 
@@ -147,6 +183,8 @@ Describe 'Workload lifecycle script refusals' {
             Remove-Variable workloadTestPlan, workloadTestApplied, workloadTestResource, workloadTestExtra, workloadTestPage -Scope Global -ErrorAction SilentlyContinue
         }
         BeforeEach {
+            Mock Test-Path { $true } -ParameterFilter { $LiteralPath -like '*/my-first-static-web-app/disposable.json' }
+            Mock Get-Content { '{ "disposable": true }' } -ParameterFilter { $LiteralPath -like '*/my-first-static-web-app/disposable.json' }
             $script:workload = 'my-first-static-web-app'
             $script:groupId = "/subscriptions/sub/resourceGroups/$($script:workload)"
             $script:resourceId = "$($script:groupId)/providers/Microsoft.Web/sites/site"

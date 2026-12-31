@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-Scaffolds a disposable workload stack that holds a resource group.
+Scaffolds a candidate workload stack that holds a resource group.
 .DESCRIPTION
-Add the group's other resources to main.tf and imports.tf, then add the name to the
-pick list in pipelines/workload-lifecycle.yml.
+Add the group's other resources to main.tf and imports.tf. Lifecycle eligibility must
+be reviewed before adding a disposable marker and the pipeline pick-list entry.
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
@@ -51,4 +51,3 @@ $template = Join-Path $root 'my-first-static-web-app'
 foreach ($file in 'versions.tf', 'variables.tf', '.terraform.lock.hcl') {
     Copy-Item -LiteralPath (Join-Path $template $file) -Destination $stack
 }
-Save 'disposable.json' '{ "disposable": true }'

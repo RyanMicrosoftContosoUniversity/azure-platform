@@ -5,21 +5,10 @@ parameters:
   - name: workload
     displayName: Workload (folder under stacks/resource-groups, same as the resource group)
     type: string
-    default: my-first-static-web-app
-    # Every folder with a disposable.json marker. Azure DevOps shows a drop-down from 4 values up.
+    default: no-approved-workload
+    # Replace the sentinel with reviewed folders carrying a disposable.json marker.
     values:
-      - adf-tf-rg
-      - containers-web-app-rg
-      - dashboards
-      - defaultresourcegroup-ccan
-      - defaultresourcegroup-eus
-      - dp203-85r0ut1
-      - durable-func-rg
-      - func-app-rg
-      - my-first-static-web-app
-      - rag-workshop-rg
-      - rg-lab-sql-eastus2
-      - sql-mi-rg
+      - no-approved-workload
   - name: action
     displayName: Action (run import once before the first destroy)
     type: string
@@ -54,7 +43,6 @@ jobs:
         env:
           ACTION: ${{ parameters.action }}
           WORKLOAD: ${{ parameters.workload }}
-          TF_VAR_data_factory_resource_id: $(dashboardsDataFactoryId)
       - publish: $(Agent.TempDirectory)/plan
         artifact: workload-plan-$(System.JobAttempt)
 
@@ -105,4 +93,3 @@ jobs:
         env:
           ACTION: ${{ parameters.action }}
           WORKLOAD: ${{ parameters.workload }}
-          TF_VAR_data_factory_resource_id: $(dashboardsDataFactoryId)
