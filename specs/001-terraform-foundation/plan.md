@@ -25,6 +25,11 @@ The longer-term goal is incremental Terraform coverage for existing infrastructu
 wholesale adoption in this feature. Subscription vending is not part of this feature. This document proposes
 work; it does not authorize an import, resource change, or deployment.
 
+On 2026-12-30 the owner additionally requested subscription-wide HCL-only recovery
+exports and allocation to the proposed stacks before the dashboard import is proven.
+Keep raw exports private and put only reviewed, sanitized candidates in Git. This expands
+recovery preparation, not authorization to import, deploy, or own service-managed items.
+
 ## Technical Context
 
 **Language/Version**: Terraform HCL. Initial candidates are installed Terraform 1.13.4,
@@ -124,7 +129,8 @@ records the owner-decided resource-by-resource map and supersedes the earlier br
 proposal where they conflict. Its snapshot records 80 resource-group stacks and three
 shared stacks: 83 in total. The backend is external, and 11 subscription-scoped policy
 versions remain unallocated. The map decision is not approved per-resource ownership or a
-commitment to scaffold or import all stacks. Earlier dependency exports remain review
+commitment to import all stacks. The later recovery-export request permits provisional
+candidate directories, but does not make them active stack ownership. Earlier dependency exports remain review
 clues, not a complete dependency graph. Detailed resource identities and review files must
 remain outside this public repository.
 

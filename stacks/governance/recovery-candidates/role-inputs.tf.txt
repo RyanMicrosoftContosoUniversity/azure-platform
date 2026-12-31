@@ -1,0 +1,19 @@
+variable "recovery_role_assignments" {
+  type = map(object({
+    name               = string
+    scope              = string
+    role_definition_id = string
+    principal_id       = string
+    principal_type     = string
+    condition          = optional(string)
+    condition_version  = optional(string)
+    description        = optional(string)
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_role_assignments) : can(regex("^role_[0-9]+$", key))])
+    error_message = "Role assignment keys must be non-identifying role_<number> labels."
+  }
+}

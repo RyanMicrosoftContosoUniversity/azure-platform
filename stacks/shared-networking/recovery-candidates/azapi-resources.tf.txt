@@ -1,0 +1,24 @@
+resource "azapi_resource" "recovery-res-11" {
+  lifecycle { prevent_destroy = true }
+  body = {
+    properties = {
+      privateEndpointConnections = [{
+        properties = {
+          privateEndpoint = {
+            id = "${var.recovery_values.value_001}"
+          }
+          privateLinkServiceConnectionState = {
+            actionsRequired = "None"
+            description     = "Approved"
+            status          = "Approved"
+          }
+        }
+      }]
+      tenantId = "${var.recovery_values.value_002}"
+    }
+  }
+  location  = "global"
+  name      = "dbw-poc-pbi-tenant-pls"
+  parent_id = var.recovery_values.value_003
+  type      = "Microsoft.PowerBI/privateLinkServicesForPowerBI@2020-06-01"
+}

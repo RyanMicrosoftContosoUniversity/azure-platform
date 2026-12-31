@@ -1,0 +1,14 @@
+steps:
+  - pwsh: |
+      $ErrorActionPreference = 'Stop'
+      $archive = Join-Path $env:AGENT_TEMPDIRECTORY 'terraform.zip'
+      Invoke-WebRequest -Uri 'https://releases.hashicorp.com/terraform/1.13.4/terraform_1.13.4_linux_amd64.zip' -OutFile $archive
+      if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine '98aa516201e948306698efd9954ab4cc0d1227c2578ba56245898b5f679e590b') {
+        throw 'Terraform archive checksum mismatch.'
+      }
+      $directory = Join-Path $env:AGENT_TEMPDIRECTORY 'terraform-bin'
+      Expand-Archive -LiteralPath $archive -DestinationPath $directory
+      & chmod +x (Join-Path $directory 'terraform')
+      if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare Terraform.' }
+      Write-Host "##vso[task.prependpath]$directory"
+    displayName: Install Terraform 1.13.4

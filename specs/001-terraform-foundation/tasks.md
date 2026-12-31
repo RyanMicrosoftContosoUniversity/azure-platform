@@ -102,7 +102,7 @@ states are unchanged after each operation.
 - [ ] T034 Retire only demonstrably redundant custom automation and update dependent call sites and tests under `scripts\ci`, `scripts\inventory`, `pipelines` and `tests` after T006 and replacement controls are verified; preserve any control not yet equivalently covered.
 - [ ] T035 Update `pipelines\README.md`, `stacks\resource-groups\dashboards\README.md` and `specs\001-terraform-foundation\quickstart.md` with sanitized export, access, recovery, pipeline and acceptance results; never commit private outputs.
 - [ ] T036 Run relevant isolated tests, backend-free Terraform formatting and validation, and all applicable scenarios in `specs\001-terraform-foundation\quickstart.md`; verify protected artifact retention and record remaining blockers without modifying existing state.
-- [ ] T038 After the dashboard approach is proven, export and review each remaining stack in adoption order; retain its complete non-secret configuration in Git, parameterize private references, obtain secrets from the approved store, document external dependencies, and verify import-only and recreation previews before adoption.
+- [ ] T038 Prepare subscription-wide HCL-only recovery exports and provisional stack allocations before the dashboard import is proven, as requested by the owner; retain reviewed non-secret configuration in Git, parameterize private references, obtain secrets from the approved store, document external dependencies, and verify import-only and recreation previews before adoption. Keep service-managed and otherwise unresolved items out of active stack ownership until reviewed.
 
 ## Dependencies and Execution Order
 

@@ -1,0 +1,14 @@
+resource "azurerm_role_assignment" "recovery" {
+  for_each = nonsensitive(toset(keys(var.recovery_role_assignments)))
+
+  name               = var.recovery_role_assignments[each.key].name
+  scope              = var.recovery_role_assignments[each.key].scope
+  role_definition_id = var.recovery_role_assignments[each.key].role_definition_id
+  principal_id       = var.recovery_role_assignments[each.key].principal_id
+  principal_type     = var.recovery_role_assignments[each.key].principal_type
+  condition          = var.recovery_role_assignments[each.key].condition
+  condition_version  = var.recovery_role_assignments[each.key].condition_version
+  description        = var.recovery_role_assignments[each.key].description
+
+  lifecycle { prevent_destroy = true }
+}

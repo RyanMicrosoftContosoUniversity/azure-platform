@@ -75,9 +75,9 @@ Describe 'Existing state ownership review' {
             param($Method, $Uri, $Headers)
             if ($Method -ne 'Get') { throw 'Unexpected request method.' }
             if ($Uri -match 'comp=list' -and $Uri -notmatch 'marker=') {
-                [pscustomobject]@{ Content = ([char]0xfeff)+'<?xml version="1.0" encoding="utf-8"?><EnumerationResults><Blobs><Blob><Name>folder</Name><Properties><ResourceType>directory</ResourceType></Properties></Blob><Blob><Name>one.tfstate</Name><Properties><ResourceType>file</ResourceType></Properties></Blob></Blobs><NextMarker>next</NextMarker></EnumerationResults>' }
+                [pscustomobject]@{ Content = ([char]0xfeff)+'<?xml version="1.0" encoding="utf-8"?><EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs><Blob><Name>folder</Name><Properties><ResourceType>directory</ResourceType></Properties></Blob><Blob><Name>one.tfstate</Name><Properties><ResourceType>file</ResourceType></Properties></Blob></Blobs><NextMarker>next</NextMarker></EnumerationResults>' }
             } elseif ($Uri -match 'comp=list') {
-                [pscustomobject]@{ Content = '<EnumerationResults><Blobs><Blob><Name>two.tfstate</Name></Blob></Blobs><NextMarker /></EnumerationResults>' }
+                [pscustomobject]@{ Content = '<EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs><Blob><Name>two.tfstate</Name></Blob></Blobs><NextMarker /></EnumerationResults>' }
             } else {
                 [pscustomobject]@{ Content = ([char]0xfeff)+'{"version":4,"resources":[]}' }
             }
@@ -86,5 +86,29 @@ Describe 'Existing state ownership review' {
         $result.eligible | Should Be $true
         Assert-MockCalled Invoke-WebRequest -Times 4 -Exactly
         $script:tokenRequests | Should Be 1
+    }
+
+    It 'rejects listings for a different location or with ambiguous pagination' {
+        foreach ($content in @(
+            '<EnumerationResults ServiceEndpoint="https://other.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs /><NextMarker /></EnumerationResults>',
+            '<EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="other"><Blobs /><NextMarker /></EnumerationResults>',
+            '<EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs /><NextMarker /><NextMarker /></EnumerationResults>',
+            '<EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs><Unexpected /></Blobs><NextMarker /></EnumerationResults>'
+        )) {
+            Mock Invoke-WebRequest { [pscustomobject]@{Content=$content} }
+            $result=Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -GetStorageToken { 'test-token' }
+            $result.eligible | Should Be $false
+            @($result.issues | Where-Object code -eq 'listing-unavailable').Count | Should Be 1
+        }
+    }
+
+    It 'treats a directory marker at the proposed state key as a collision' {
+        Mock Invoke-WebRequest {
+            [pscustomobject]@{Content='<EnumerationResults ServiceEndpoint="https://terraformsaeheus2.blob.core.windows.net/" ContainerName="tf-state-container"><Blobs><Blob><Name>new.tfstate</Name><Properties><ResourceType>directory</ResourceType></Properties></Blob></Blobs><NextMarker /></EnumerationResults>'}
+        }
+        $result=Test-FoundationStateOwnership -ResourceIds @($script:target) -Locations $script:locations -ProposedKey 'new.tfstate' -LocationsComplete -GetStorageToken { 'test-token' }
+        $result.eligible | Should Be $false
+        @($result.issues | Where-Object code -eq 'key-collision').Count | Should Be 1
+        Assert-MockCalled Invoke-WebRequest -Times 1 -Exactly -Scope It
     }
 }

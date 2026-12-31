@@ -1,5 +1,33 @@
 # Azure DevOps connection and trust requirements
 
+## Workload lifecycle pipeline
+
+`workload-lifecycle.yml` imports, destroys or recreates one disposable workload. Choose the
+`workload` and `action`; each run plans, waits for manual approval, then applies that plan.
+
+1. `import`: adopts existing resources. The plan must change nothing.
+2. `destroy`: deletes the workload. Stops if the group holds anything Terraform does not track.
+3. `create`: builds it again from configuration. Data and site content are not restored.
+
+The workload name is the folder under `stacks\resource-groups`, the resource group name and
+the state key `resource-groups/<name>.tfstate`. To add a workload, its folder needs:
+
+- AzureRM resources, including the resource group
+- `versions.tf` with a partial `azurerm` backend (no `key`), and `.terraform.lock.hcl`
+- variables `subscription_id` and `import_existing`
+- `imports.tf`, gated on `import_existing`
+- `disposable.json` containing `{ "disposable": true }`
+
+[my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
+
+The pipeline refuses AzAPI resources, resources outside the named group, virtual networks,
+subnets, Bastion, DNS, policies, `Fabric-LAW` and the state storage account. It also refuses
+resources whose IDs are not Azure Resource Manager IDs.
+
+It is separate from the foundation's protected plan and deploy pipelines described below.
+It has no import ledger or protected-branch checks: anyone who can queue it and complete the
+manual step can run it, and plan artifacts can contain secrets.
+
 ## Export-first control decisions
 
 These are reuse or replacement decisions, not evidence that a control is wired or safe to
@@ -68,7 +96,9 @@ protection and records can be deleted after retention expires. The authorized re
 requirement is the lifetime of each managed stack. A container-level event-based hold is
 one candidate for an unknown duration, but can be cleared by an authorized identity. A
 time-based policy requires a verified renewal strategy and must not expire during the
-stack's lifetime. Policy administration, independent deletion detection, writer permissions
+stack's lifetime. Microsoft limits a locked container-level policy to five increases over
+its lifetime, so an indefinitely repeating extension is not a valid renewal strategy.
+Policy administration, independent deletion detection, writer permissions
 and recovery remain to be designed and verified; in particular, `fabric-sc` has broad
 existing permissions and must not be assumed unable to alter the store or its policy.
 `scripts\ci\test-import-ledger-chain.ps1` validates ordered pending and verified record

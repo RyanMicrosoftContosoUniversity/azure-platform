@@ -1,0 +1,16 @@
+resource "azurerm_fabric_capacity" "recovery" {
+  for_each = toset(nonsensitive(keys(var.fabric_capacities)))
+
+  name                   = var.fabric_capacities[each.key].name
+  resource_group_name    = var.fabric_capacities[each.key].resource_group_name
+  location               = var.fabric_capacities[each.key].location
+  administration_members = var.fabric_capacities[each.key].administration_members
+  tags                   = var.fabric_capacities[each.key].tags
+
+  sku {
+    name = var.fabric_capacities[each.key].sku_name
+    tier = var.fabric_capacities[each.key].sku_tier
+  }
+
+  lifecycle { prevent_destroy = true }
+}

@@ -1,0 +1,204 @@
+resource "azurerm_log_analytics_workspace" "workspace-res-46" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "theLAW"
+  resource_group_name = var.recovery_values.value_001
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-71" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = var.recovery_values.value_002
+  resource_group_name = var.recovery_values.value_003
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-242" {
+  lifecycle { prevent_destroy = true }
+  local_authentication_disabled = true
+  location                      = "swedencentral"
+  name                          = "managed-appi-hao-dev-t7h-ws"
+  resource_group_name           = var.recovery_values.value_004
+  retention_in_days             = 90
+  sku                           = "PerGB2018"
+  tags                          = var.workspace_tags.workspace_003
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-247" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "managed-copilot-studio-app-insights-ws"
+  resource_group_name = var.recovery_values.value_005
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-291" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "aml-fraud-func-law"
+  resource_group_name = var.recovery_values.value_006
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+  tags                = var.workspace_tags.workspace_005
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-292" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "amlqa1032437061"
+  resource_group_name = var.recovery_values.value_006
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-293" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "amlws5506019341"
+  resource_group_name = var.recovery_values.value_006
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-294" {
+  lifecycle { prevent_destroy = true }
+  location            = "centralus"
+  name                = "amlwscentral0638150669"
+  resource_group_name = var.recovery_values.value_006
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-295" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "test8840257396"
+  resource_group_name = var.recovery_values.value_006
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-389" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus"
+  name                = "fabric-audit-law"
+  resource_group_name = var.recovery_values.value_007
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-450" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus"
+  name                = "Fabric-LAW"
+  resource_group_name = var.recovery_values.value_008
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-484" {
+  lifecycle { prevent_destroy = true }
+  local_authentication_enabled = true
+  location                     = "eastus2"
+  name                         = "law-fabric-pause-capacities-flex"
+  resource_group_name          = var.recovery_values.value_009
+  retention_in_days            = 30
+  sku                          = "PerGB2018"
+  tags                         = var.workspace_tags.workspace_012
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-497" {
+  lifecycle { prevent_destroy = true }
+  local_authentication_enabled = true
+  location                     = "westus3"
+  name                         = "fcsps-dev-westus-law"
+  resource_group_name          = var.recovery_values.value_010
+  retention_in_days            = 30
+  sku                          = "PerGB2018"
+  tags                         = var.workspace_tags.workspace_013
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-510" {
+  lifecycle { prevent_destroy = true }
+  local_authentication_enabled = true
+  location                     = "westus"
+  name                         = "law-func-fabricsens-rh"
+  resource_group_name          = var.recovery_values.value_011
+  retention_in_days            = 30
+  sku                          = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-558" {
+  lifecycle { prevent_destroy = true }
+  location            = "swedencentral"
+  name                = "log-multillm-swc"
+  resource_group_name = var.recovery_values.value_012
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-612" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "dbw-private-log-analytics"
+  resource_group_name = var.recovery_values.value_013
+  retention_in_days   = 90
+  sku                 = "PerGB2018"
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-629" {
+  lifecycle { prevent_destroy = true }
+  local_authentication_disabled = true
+  location                      = "eastus2"
+  name                          = "rag-app-example-law-b7mxy"
+  resource_group_name           = var.recovery_values.value_014
+  retention_in_days             = 30
+  sku                           = "PerGB2018"
+  tags                          = var.workspace_tags.workspace_017
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-668" {
+  lifecycle { prevent_destroy = true }
+  allow_resource_only_permissions = false
+  cmk_for_query_forced            = true
+  location                        = "eastus2"
+  name                            = "log-ailz-dev-eus2"
+  resource_group_name             = var.recovery_values.value_015
+  retention_in_days               = 365
+  sku                             = "PerGB2018"
+  tags                            = var.workspace_tags.workspace_018
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-686" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "log-gkaijy6hnyyem"
+  resource_group_name = var.recovery_values.value_016
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+  tags                = var.workspace_tags.workspace_019
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-693" {
+  lifecycle { prevent_destroy = true }
+  location            = "eastus2"
+  name                = "sledcrud-dev-law"
+  resource_group_name = var.recovery_values.value_017
+  retention_in_days   = 30
+  sku                 = "PerGB2018"
+  tags                = var.workspace_tags.workspace_020
+}
+
+resource "azurerm_log_analytics_workspace" "workspace-res-739" {
+  lifecycle { prevent_destroy = true }
+  location            = "westus3"
+  name                = "log-sftp-fabric-dev"
+  resource_group_name = var.recovery_values.value_018
+  retention_in_days   = 90
+  sku                 = "PerGB2018"
+  tags                = var.workspace_tags.workspace_021
+}

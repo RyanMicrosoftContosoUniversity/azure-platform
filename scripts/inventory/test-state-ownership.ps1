@@ -42,6 +42,7 @@ function Test-FoundationStateOwnership {
         $ListBlobs = {
             param($location)
             $names = [System.Collections.Generic.List[string]]::new()
+            $directories = [System.Collections.Generic.List[string]]::new()
             $marker = ''
             $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
             $seenNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -49,24 +50,29 @@ function Test-FoundationStateOwnership {
                 $url = "https://$($location.account).blob.core.windows.net/$($location.container)?restype=container&comp=list&maxresults=5000"
                 if ($marker) { $url += '&marker=' + [uri]::EscapeDataString($marker) }
                 $response = Invoke-WebRequest -Method Get -Uri $url -Headers $headers -ErrorAction Stop
+                if ($response.Content -isnot [string] -or $response.Content.Length -gt 20MB) { throw 'Invalid blob listing.' }
                 $settings=[Xml.XmlReaderSettings]::new(); $settings.DtdProcessing=[Xml.DtdProcessing]::Prohibit; $settings.XmlResolver=$null
                 $reader=[Xml.XmlReader]::Create([IO.StringReader]::new(([string]$response.Content).TrimStart([char]0xfeff)), $settings)
                 try { $xml=[Xml.XmlDocument]::new(); $xml.XmlResolver=$null; $xml.Load($reader) } finally { $reader.Dispose() }
-                $blobNode=$xml.SelectSingleNode('/EnumerationResults/Blobs'); $next=$xml.SelectSingleNode('/EnumerationResults/NextMarker')
-                if (-not $blobNode -or -not $next -or $blobNode.SelectNodes('BlobPrefix').Count) { throw 'Invalid blob listing.' }
+                $root=$xml.SelectSingleNode('/EnumerationResults'); $blobNodes=$xml.SelectNodes('/EnumerationResults/Blobs'); $nextNodes=$xml.SelectNodes('/EnumerationResults/NextMarker')
+                if (-not $root -or $blobNodes.Count -ne 1 -or $nextNodes.Count -ne 1 -or
+                    $root.GetAttribute('ServiceEndpoint') -ine "https://$($location.account).blob.core.windows.net/" -or
+                    $root.GetAttribute('ContainerName') -cne $location.container) { throw 'Invalid blob listing.' }
+                $blobNode=$blobNodes[0]; $next=$nextNodes[0]
+                if ($blobNode.SelectNodes('*[not(self::Blob)]').Count) { throw 'Invalid blob listing.' }
                 foreach ($blob in $blobNode.SelectNodes('Blob')) {
                     $nameNodes=$blob.SelectNodes('Name'); $types=$blob.SelectNodes('Properties/ResourceType')
                     if ($nameNodes.Count -ne 1 -or -not $nameNodes[0].InnerText -or $types.Count -gt 1) { throw 'Invalid blob listing entry.' }
-                    if ($types.Count -eq 1 -and $types[0].InnerText -eq 'directory') { continue }
-                    if ($types.Count -eq 1 -and $types[0].InnerText -ne 'file') { throw 'Unknown blob type.' }
                     $name=$nameNodes[0].InnerText
                     if (-not $seenNames.Add($name)) { throw 'Duplicate blob listing entry.' }
+                    if ($types.Count -eq 1 -and $types[0].InnerText -eq 'directory') { $directories.Add($name); continue }
+                    if ($types.Count -eq 1 -and $types[0].InnerText -ne 'file') { throw 'Unknown blob type.' }
                     $names.Add($name)
                 }
                 $marker = [string]$next.InnerText
-                if ($marker -and -not $seen.Add($marker)) { throw 'Repeated blob continuation marker.' }
+                if ($marker.Length -gt 4096 -or ($marker -and -not $seen.Add($marker)) -or $seen.Count -gt 10000) { throw 'Invalid blob continuation marker.' }
             } while ($marker)
-            return @{ complete = $true; names = @($names.ToArray()) }
+            return @{ complete = $true; names = @($names.ToArray()); directories = @($directories.ToArray()) }
         }
     }
     if (-not $ReadBlob) {
@@ -83,6 +89,14 @@ function Test-FoundationStateOwnership {
             $listing = & $ListBlobs $location
             if ($null -eq $listing -or $listing.complete -ne $true -or $null -eq $listing.names) { throw 'Listing unavailable.' }
             $blobs = @($listing.names)
+            if ($null -ne $listing.directories) {
+                foreach ($directory in $listing.directories) {
+                    if ($directory -isnot [string] -or -not $directory) { throw 'Invalid directory marker.' }
+                    if ($location.account -ieq 'terraformsaeheus2' -and $location.container -ieq 'tf-state-container' -and $directory -ceq $ProposedKey) {
+                        $issues.Add([pscustomobject]@{ code = 'key-collision' })
+                    }
+                }
+            }
         } catch { $issues.Add([pscustomobject]@{ code = 'listing-unavailable' }); continue }
         foreach ($blob in $blobs) {
             if ($blob -isnot [string] -or -not $blob) { $issues.Add([pscustomobject]@{ code = 'listing-incomplete' }); continue }

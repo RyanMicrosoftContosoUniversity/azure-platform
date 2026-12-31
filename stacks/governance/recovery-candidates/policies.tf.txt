@@ -1,0 +1,759 @@
+resource "azurerm_subscription_policy_assignment" "policy-res-0" {
+  lifecycle { prevent_destroy = true }
+  description  = "This policy assignment was automatically created by Azure Security Center"
+  display_name = "ASC DataProtection (subscription: ${var.recovery_ids.id_001})"
+  metadata = jsonencode({
+    assignedBy = "Security Center"
+    createdBy  = "${var.recovery_ids.id_002}"
+    createdOn  = "2026-04-11T09:18:02.9365936Z"
+    updatedBy  = null
+    updatedOn  = null
+  })
+  name                 = "DataProtectionSecurityCenter"
+  policy_definition_id = "/providers/Microsoft.Authorization/policySetDefinitions/${var.recovery_ids.id_003}"
+  subscription_id      = "/subscriptions/${var.recovery_ids.id_001}"
+}
+resource "azurerm_subscription_policy_assignment" "policy-res-1" {
+  lifecycle { prevent_destroy = true }
+  description  = "This policy assignment was automatically created by Azure Security Center"
+  display_name = "ASC OpenSourceRelationalDatabasesProtection (subscription: ${var.recovery_ids.id_001})"
+  metadata = jsonencode({
+    assignedBy = "Security Center"
+    createdBy  = "${var.recovery_ids.id_002}"
+    createdOn  = "2026-04-18T09:19:17.0129491Z"
+    updatedBy  = null
+    updatedOn  = null
+  })
+  name                 = "OpenSourceRelationalDatabasesProtectionSecurityCenter"
+  policy_definition_id = "/providers/Microsoft.Authorization/policySetDefinitions/${var.recovery_ids.id_004}"
+  subscription_id      = "/subscriptions/${var.recovery_ids.id_001}"
+}
+resource "azurerm_subscription_policy_assignment" "policy-res-2" {
+  lifecycle { prevent_destroy = true }
+  description  = "This is the default set of policies monitored by Azure Security Center. It was automatically assigned as part of onboarding to Security Center. The default assignment contains only audit policies. For more information please visit https://aka.ms/ascpolicies"
+  display_name = "ASC Default (subscription: ${var.recovery_ids.id_001})"
+  metadata = jsonencode({
+    assignedBy = "Security Center"
+    createdBy  = "${var.recovery_ids.id_005}"
+    createdOn  = "2024-06-04T14:25:33.1426627Z"
+    updatedBy  = null
+    updatedOn  = null
+  })
+  name                 = "SecurityCenterBuiltIn"
+  parameters           = jsonencode({})
+  policy_definition_id = "/providers/Microsoft.Authorization/policySetDefinitions/${var.recovery_ids.id_006}"
+  subscription_id      = "/subscriptions/${var.recovery_ids.id_001}"
+}
+resource "azurerm_subscription_policy_assignment" "policy-res-3" {
+  lifecycle { prevent_destroy = true }
+  description  = "This initiative enables Defender for SQL on SQL VMs and Arc-enabled SQL Servers"
+  display_name = "Defender for SQL Servers on Machines provisioning (subscription: ${var.recovery_ids.id_001})"
+  location     = "westeurope"
+  metadata = jsonencode({
+    assignedBy = "Security Center"
+    createdBy  = "${var.recovery_ids.id_007}"
+    createdOn  = "2025-06-27T19:19:40.2659667Z"
+    updatedBy  = "${var.recovery_ids.id_007}"
+    updatedOn  = "2026-04-01T12:26:02.1793598Z"
+  })
+  name                 = "SqlVmAndArcSqlServersProtection"
+  policy_definition_id = "/providers/Microsoft.Authorization/policySetDefinitions/${var.recovery_ids.id_008}"
+  subscription_id      = "/subscriptions/${var.recovery_ids.id_001}"
+  identity {
+    type = "SystemAssigned"
+  }
+}
+resource "azurerm_subscription_policy_assignment" "policy-res-4" {
+  lifecycle { prevent_destroy = true }
+  description  = "Audit-only guardrails based on the remediated MCAPS CSV controls."
+  display_name = "MCAPS Tenant Security Baseline (Audit)"
+  metadata = jsonencode({
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:19.7810983Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+  })
+  name = "mcaps-tenant-security-baseline"
+  parameters = jsonencode({
+    expressRouteVnetIds = {
+      value = []
+    }
+    workspaceId = {
+      value = "/subscriptions/${var.recovery_ids.id_001}/resourceGroups/fabric-rg/providers/Microsoft.OperationalInsights/workspaces/Fabric-LAW"
+    }
+  })
+  policy_definition_id = azurerm_policy_set_definition.policy-res-15.id
+  subscription_id      = "/subscriptions/${var.recovery_ids.id_001}"
+}
+resource "azurerm_policy_definition" "policy-res-5" {
+  lifecycle { prevent_destroy = true }
+  description  = "Applies to the Cognitive Services account kinds from the CSV; does not add Azure AI Search to scope."
+  display_name = "MCAPS: Audit AI accounts that allow local authentication"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:15.4561729Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-ai-local-auth"
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        allOf = [{
+          equals = "Microsoft.CognitiveServices/accounts"
+          field  = "type"
+          }, {
+          field = "kind"
+          in    = ["AIServices", "CognitiveServices", "ContentSafety", "OpenAI", "SpeechServices", "TextAnalytics"]
+        }]
+        }, {
+        field     = "Microsoft.CognitiveServices/accounts/disableLocalAuth"
+        notEquals = true
+      }]
+    }
+    then = {
+      effect = "Audit"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-6" {
+  lifecycle { prevent_destroy = true }
+  description  = "Require the ftp publishing credentials policy to explicitly disable basic authentication."
+  display_name = "MCAPS: Audit App Service FTP basic publishing authentication"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:17.0457719Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-appservice-no-basic-ftp"
+  policy_rule = jsonencode({
+    if = {
+      equals = "Microsoft.Web/sites"
+      field  = "type"
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          equals = false
+          field  = "Microsoft.Web/sites/basicPublishingCredentialsPolicies/allow"
+        }
+        name = "[concat(field('name'), '/ftp')]"
+        type = "Microsoft.Web/sites/basicPublishingCredentialsPolicies"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-7" {
+  lifecycle { prevent_destroy = true }
+  description  = "Require the scm publishing credentials policy to explicitly disable basic authentication."
+  display_name = "MCAPS: Audit App Service SCM basic publishing authentication"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:17.3836196Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-appservice-no-basic-scm"
+  policy_rule = jsonencode({
+    if = {
+      equals = "Microsoft.Web/sites"
+      field  = "type"
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          equals = false
+          field  = "Microsoft.Web/sites/basicPublishingCredentialsPolicies/allow"
+        }
+        name = "[concat(field('name'), '/scm')]"
+        type = "Microsoft.Web/sites/basicPublishingCredentialsPolicies"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-8" {
+  lifecycle { prevent_destroy = true }
+  description  = "Foundry hubs must disable public access and use AllowInternetOutbound or AllowOnlyApprovedOutbound."
+  display_name = "MCAPS: Audit Foundry hub managed network isolation"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:16.5517983Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-foundry-managed-network"
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        allOf = [{
+          equals = "Microsoft.MachineLearningServices/workspaces"
+          field  = "type"
+          }, {
+          equals = "Hub"
+          field  = "kind"
+        }]
+        }, {
+        anyOf = [{
+          field     = "Microsoft.MachineLearningServices/workspaces/publicNetworkAccess"
+          notEquals = "Disabled"
+          }, {
+          not = {
+            field = "Microsoft.MachineLearningServices/workspaces/managedNetwork.isolationMode"
+            in    = ["AllowInternetOutbound", "AllowOnlyApprovedOutbound"]
+          }
+        }]
+      }]
+    }
+    then = {
+      effect = "Audit"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-9" {
+  lifecycle { prevent_destroy = true }
+  description  = "Public access disabled or public network ACL default action Deny is accepted for Foundry hubs."
+  display_name = "MCAPS: Audit unrestricted Foundry hub public access"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:15.9716902Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-foundry-restricted-inbound"
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        allOf = [{
+          equals = "Microsoft.MachineLearningServices/workspaces"
+          field  = "type"
+          }, {
+          equals = "Hub"
+          field  = "kind"
+        }]
+        }, {
+        field     = "Microsoft.MachineLearningServices/workspaces/publicNetworkAccess"
+        notEquals = "Disabled"
+        }, {
+        field     = "Microsoft.MachineLearningServices/workspaces/networkAcls.defaultAction"
+        notEquals = "Deny"
+      }]
+    }
+    then = {
+      effect = "Audit"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-10" {
+  lifecycle { prevent_destroy = true }
+  description  = "Configuration companion to the MDC policy; excludes firewall and gateway subnets and explicitly listed ExpressRoute VNets."
+  display_name = "MCAPS: Audit in-scope subnet NSG associations"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:17.7094696Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-nsg-subnet-fallback"
+  parameters = jsonencode({
+    expressRouteVnetIds = {
+      defaultValue = []
+      metadata = {
+        displayName = "Out-of-scope ExpressRoute VNet IDs"
+      }
+      type = "Array"
+    }
+  })
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        equals = "Microsoft.Network/virtualNetworks"
+        field  = "type"
+        }, {
+        not = {
+          field = "id"
+          in    = "[parameters('expressRouteVnetIds')]"
+        }
+        }, {
+        count = {
+          field = "Microsoft.Network/virtualNetworks/subnets[*]"
+          where = {
+            allOf = [{
+              not = {
+                field = "Microsoft.Network/virtualNetworks/subnets[*].name"
+                in    = ["GatewaySubnet", "AzureFirewallSubnet", "AzureFirewallManagementSubnet"]
+              }
+              }, {
+              anyOf = [{
+                exists = false
+                field  = "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id"
+                }, {
+                equals = ""
+                field  = "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id"
+              }]
+            }]
+          }
+        }
+        greater = 0
+      }]
+    }
+    then = {
+      effect = "Audit"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-11" {
+  lifecycle { prevent_destroy = true }
+  description  = "For CSV-covered AI kinds, Foundry hubs/projects, Data Share, Service Bus and Stream Analytics, require one route to the selected workspace with allLogs and AllMetrics enabled."
+  display_name = "MCAPS: Audit security diagnostics to Log Analytics"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:15.0293276Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-security-diagnostics"
+  parameters = jsonencode({
+    workspaceId = {
+      metadata = {
+        displayName = "Log Analytics workspace ID"
+        strongType  = "omsWorkspace"
+      }
+      type = "String"
+    }
+  })
+  policy_rule = jsonencode({
+    if = {
+      anyOf = [{
+        allOf = [{
+          equals = "Microsoft.CognitiveServices/accounts"
+          field  = "type"
+          }, {
+          field = "kind"
+          in    = ["AIServices", "CognitiveServices", "ContentSafety", "OpenAI", "SpeechServices", "TextAnalytics"]
+        }]
+        }, {
+        allOf = [{
+          equals = "Microsoft.MachineLearningServices/workspaces"
+          field  = "type"
+          }, {
+          field = "kind"
+          in    = ["Hub", "Project"]
+        }]
+        }, {
+        field = "type"
+        in    = ["Microsoft.DataShare/accounts", "Microsoft.ServiceBus/namespaces", "Microsoft.StreamAnalytics/streamingJobs"]
+      }]
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          allOf = [{
+            equals = "[parameters('workspaceId')]"
+            field  = "Microsoft.Insights/diagnosticSettings/workspaceId"
+            }, {
+            count = {
+              field = "Microsoft.Insights/diagnosticSettings/logs[*]"
+              where = {
+                allOf = [{
+                  equals = "allLogs"
+                  field  = "Microsoft.Insights/diagnosticSettings/logs[*].categoryGroup"
+                  }, {
+                  equals = true
+                  field  = "Microsoft.Insights/diagnosticSettings/logs[*].enabled"
+                }]
+              }
+            }
+            greaterOrEquals = 1
+            }, {
+            count = {
+              field = "Microsoft.Insights/diagnosticSettings/metrics[*]"
+              where = {
+                allOf = [{
+                  equals = "AllMetrics"
+                  field  = "Microsoft.Insights/diagnosticSettings/metrics[*].category"
+                  }, {
+                  equals = true
+                  field  = "Microsoft.Insights/diagnosticSettings/metrics[*].enabled"
+                }]
+              }
+            }
+            greaterOrEquals = 1
+          }]
+        }
+        type = "Microsoft.Insights/diagnosticSettings"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-12" {
+  lifecycle { prevent_destroy = true }
+  description  = "Require server auditing, Azure Monitor target, and the successful and failed database authentication and batch completed audit groups."
+  display_name = "MCAPS: Audit SQL Server audit settings and event groups"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:18.1127933Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-sql-audit-groups"
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        equals = "Microsoft.Sql/servers"
+        field  = "type"
+        }, {
+        field       = "kind"
+        notContains = "analytics"
+      }]
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          allOf = [{
+            equals = "Enabled"
+            field  = "Microsoft.Sql/servers/auditingSettings/state"
+            }, {
+            equals = true
+            field  = "Microsoft.Sql/servers/auditingSettings/isAzureMonitorTargetEnabled"
+            }, {
+            count = {
+              field = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              where = {
+                equals = "SUCCESSFUL_DATABASE_AUTHENTICATION_GROUP"
+                field  = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              }
+            }
+            greaterOrEquals = 1
+            }, {
+            count = {
+              field = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              where = {
+                equals = "FAILED_DATABASE_AUTHENTICATION_GROUP"
+                field  = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              }
+            }
+            greaterOrEquals = 1
+            }, {
+            count = {
+              field = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              where = {
+                equals = "BATCH_COMPLETED_GROUP"
+                field  = "Microsoft.Sql/servers/auditingSettings/auditActionsAndGroups[*]"
+              }
+            }
+            greaterOrEquals = 1
+          }]
+        }
+        name = "[concat(field('name'), '/default')]"
+        type = "Microsoft.Sql/servers/auditingSettings"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-13" {
+  lifecycle { prevent_destroy = true }
+  description  = "Require at least 365 days total retention on AzureDiagnostics in the SQL audit destination workspace."
+  display_name = "MCAPS: Audit SQL audit log retention"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:18.9024319Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-sql-audit-retention"
+  parameters = jsonencode({
+    workspaceId = {
+      metadata = {
+        displayName = "Log Analytics workspace ID"
+        strongType  = "omsWorkspace"
+      }
+      type = "String"
+    }
+  })
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        equals = "Microsoft.OperationalInsights/workspaces"
+        field  = "type"
+        }, {
+        equals = "[parameters('workspaceId')]"
+        field  = "id"
+      }]
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          field           = "Microsoft.OperationalInsights/workspaces/tables/totalRetentionInDays"
+          greaterOrEquals = 365
+        }
+        name = "[concat(field('name'), '/AzureDiagnostics')]"
+        type = "Microsoft.OperationalInsights/workspaces/tables"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_definition" "policy-res-14" {
+  lifecycle { prevent_destroy = true }
+  description  = "Require SQLSecurityAuditEvents from the master database to the selected Log Analytics workspace in AzureDiagnostics mode."
+  display_name = "MCAPS: Audit the SQL Server audit log route"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:18.530258Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  mode = "All"
+  name = "mcaps-sql-audit-route"
+  parameters = jsonencode({
+    workspaceId = {
+      metadata = {
+        displayName = "Log Analytics workspace ID"
+        strongType  = "omsWorkspace"
+      }
+      type = "String"
+    }
+  })
+  policy_rule = jsonencode({
+    if = {
+      allOf = [{
+        equals = "Microsoft.Sql/servers/databases"
+        field  = "type"
+        }, {
+        equals = "master"
+        field  = "name"
+      }]
+    }
+    then = {
+      details = {
+        existenceCondition = {
+          allOf = [{
+            equals = "[parameters('workspaceId')]"
+            field  = "Microsoft.Insights/diagnosticSettings/workspaceId"
+            }, {
+            count = {
+              field = "Microsoft.Insights/diagnosticSettings/logs[*]"
+              where = {
+                allOf = [{
+                  equals = "SQLSecurityAuditEvents"
+                  field  = "Microsoft.Insights/diagnosticSettings/logs[*].category"
+                  }, {
+                  equals = true
+                  field  = "Microsoft.Insights/diagnosticSettings/logs[*].enabled"
+                }]
+              }
+            }
+            greaterOrEquals = 1
+            }, {
+            anyOf = [{
+              exists = false
+              field  = "Microsoft.Insights/diagnosticSettings/logAnalyticsDestinationType"
+              }, {
+              field = "Microsoft.Insights/diagnosticSettings/logAnalyticsDestinationType"
+              in    = ["", "AzureDiagnostics"]
+            }]
+          }]
+        }
+        type = "Microsoft.Insights/diagnosticSettings"
+      }
+      effect = "AuditIfNotExists"
+    }
+  })
+  policy_type = "Custom"
+}
+resource "azurerm_policy_set_definition" "policy-res-15" {
+  lifecycle { prevent_destroy = true }
+  description  = "Subscription audit guardrails based on the remediated MCAPS CSV controls. Defender plan enrollment, Entra credential rotation and orphaned principal cleanup are not changed."
+  display_name = "MCAPS Tenant Security Baseline (Audit)"
+  metadata = jsonencode({
+    category  = "MCAPS"
+    createdBy = "${var.recovery_ids.id_007}"
+    createdOn = "2026-12-29T16:12:19.323635Z"
+    managedBy = "mcaps-csv-baseline-v1"
+    updatedBy = null
+    updatedOn = null
+    version   = "1.0.0"
+  })
+  name = "mcaps-tenant-security-baseline"
+  parameters = jsonencode({
+    expressRouteVnetIds = {
+      defaultValue = []
+      metadata = {
+        displayName = "Out-of-scope ExpressRoute VNet IDs"
+      }
+      type = "Array"
+    }
+    workspaceId = {
+      metadata = {
+        displayName = "Log Analytics workspace ID"
+        strongType  = "omsWorkspace"
+      }
+      type = "String"
+    }
+  })
+  policy_type = "Custom"
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      workspaceId = {
+        value = "[parameters('workspaceId')]"
+      }
+    })
+    policy_definition_id = azurerm_policy_definition.policy-res-11.id
+    reference_id         = "mcaps-security-diagnostics"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-5.id
+    reference_id         = "mcaps-ai-local-auth"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-9.id
+    reference_id         = "mcaps-foundry-restricted-inbound"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-8.id
+    reference_id         = "mcaps-foundry-managed-network"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-6.id
+    reference_id         = "mcaps-appservice-no-basic-ftp"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-7.id
+    reference_id         = "mcaps-appservice-no-basic-scm"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      effect = {
+        value = "Audit"
+      }
+    })
+    policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/${var.recovery_ids.id_009}"
+    reference_id         = "storage-no-public-blobs"
+    version              = "3.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      effect = {
+        value = "Audit"
+      }
+    })
+    policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/${var.recovery_ids.id_010}"
+    reference_id         = "aml-compute-in-vnet"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      effects = {
+        value = "Audit"
+      }
+    })
+    policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/${var.recovery_ids.id_011}"
+    reference_id         = "aml-current-os-image"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      effect = {
+        value = "AuditIfNotExists"
+      }
+    })
+    policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/${var.recovery_ids.id_012}"
+    reference_id         = "nsg-defender-assessment"
+    version              = "3.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      expressRouteVnetIds = {
+        value = "[parameters('expressRouteVnetIds')]"
+      }
+    })
+    policy_definition_id = azurerm_policy_definition.policy-res-10.id
+    reference_id         = "mcaps-nsg-subnet-fallback"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    policy_definition_id = azurerm_policy_definition.policy-res-12.id
+    reference_id         = "mcaps-sql-audit-groups"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      workspaceId = {
+        value = "[parameters('workspaceId')]"
+      }
+    })
+    policy_definition_id = azurerm_policy_definition.policy-res-14.id
+    reference_id         = "mcaps-sql-audit-route"
+    version              = "1.*.*"
+  }
+  policy_definition_reference {
+    parameter_values = jsonencode({
+      workspaceId = {
+        value = "[parameters('workspaceId')]"
+      }
+    })
+    policy_definition_id = azurerm_policy_definition.policy-res-13.id
+    reference_id         = "mcaps-sql-audit-retention"
+    version              = "1.*.*"
+  }
+}

@@ -1,0 +1,28 @@
+variable "recovery_application_insights" {
+  type = map(object({
+    name                                 = string
+    resource_group_name                  = string
+    location                             = string
+    application_type                     = string
+    workspace_id                         = string
+    daily_data_cap_in_gb                 = optional(number)
+    daily_data_cap_notifications_enabled = optional(bool)
+    retention_in_days                    = optional(number)
+    sampling_percentage                  = optional(number)
+    disable_ip_masking                   = optional(bool)
+    ip_masking_enabled                   = optional(bool)
+    local_authentication_disabled        = optional(bool)
+    local_authentication_enabled         = optional(bool)
+    force_customer_storage_for_profiler  = optional(bool)
+    internet_ingestion_enabled           = optional(bool)
+    internet_query_enabled               = optional(bool)
+    tags                                 = optional(map(string))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_application_insights) : can(regex("^app_insights_[0-9]+$", key))])
+    error_message = "Application Insights keys must be non-identifying app_insights_<number> labels."
+  }
+}

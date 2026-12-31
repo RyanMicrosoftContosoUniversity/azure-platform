@@ -1,0 +1,33 @@
+resource "azurerm_private_dns_zone" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_private_dns_zones)))
+
+  name                = var.recovery_private_dns_zones[each.key].name
+  resource_group_name = var.recovery_private_dns_zones[each.key].resource_group_name
+  tags                = var.recovery_private_dns_zones[each.key].tags
+
+  soa_record {
+    email        = var.recovery_private_dns_zones[each.key].soa.email
+    expire_time  = var.recovery_private_dns_zones[each.key].soa.expire_time
+    minimum_ttl  = var.recovery_private_dns_zones[each.key].soa.minimum_ttl
+    refresh_time = var.recovery_private_dns_zones[each.key].soa.refresh_time
+    retry_time   = var.recovery_private_dns_zones[each.key].soa.retry_time
+    ttl          = var.recovery_private_dns_zones[each.key].soa.ttl
+    tags         = var.recovery_private_dns_zones[each.key].soa.tags
+  }
+
+  lifecycle { prevent_destroy = true }
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_private_dns_links)))
+
+  name                  = var.recovery_private_dns_links[each.key].name
+  resource_group_name   = azurerm_private_dns_zone.recovery[nonsensitive(var.recovery_private_dns_links[each.key].zone_key)].resource_group_name
+  private_dns_zone_name = azurerm_private_dns_zone.recovery[nonsensitive(var.recovery_private_dns_links[each.key].zone_key)].name
+  virtual_network_id    = var.recovery_private_dns_links[each.key].virtual_network_id
+  registration_enabled  = var.recovery_private_dns_links[each.key].registration_enabled
+  resolution_policy     = var.recovery_private_dns_links[each.key].resolution_policy
+  tags                  = var.recovery_private_dns_links[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}
