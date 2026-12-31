@@ -24,7 +24,7 @@ function Get-BackendStateFingerprint {
         $state=$content.TrimStart([char]0xfeff) | ConvertFrom-Json -AsHashtable -Depth 100 -ErrorAction Stop
         $lineage=[guid]::Empty
         if ($state.version -ne 4 -or -not [guid]::TryParse([string]$state.lineage,[ref]$lineage) -or
-            $state.serial -isnot [long] -and $state.serial -isnot [int] -or $state.serial -lt 0 -or $state.resources -isnot [array]) { return $failed }
+            ($state.serial -isnot [long] -and $state.serial -isnot [int]) -or $state.serial -lt 0 -or $state.resources -isnot [array]) { return $failed }
         $hash=[System.Security.Cryptography.SHA256]::Create()
         try { $digest=[Convert]::ToHexString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($content))).ToLowerInvariant() }
         finally { $hash.Dispose() }

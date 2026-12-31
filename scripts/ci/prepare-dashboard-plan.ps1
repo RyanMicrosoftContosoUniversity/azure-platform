@@ -43,7 +43,7 @@ function Prepare-DashboardPlan {
             $path="stacks/resource-groups/dashboards/$name"
             $file=& $GetJson "https://api.github.com/repos/$Repository/contents/$($path)?ref=$Commit"
             if($file.type -cne 'file' -or $file.path -cne $path -or $file.encoding -cne 'base64' -or
-                $file.size -isnot [int] -and $file.size -isnot [long] -or $file.size -lt 1 -or $file.size -gt 1MB -or
+                ($file.size -isnot [int] -and $file.size -isnot [long]) -or $file.size -lt 1 -or $file.size -gt 1MB -or
                 $file.content -isnot [string] -or $file.content.Length -gt 2MB){return $denied}
             $bytes=[Convert]::FromBase64String($file.content)
             if($bytes.Length -ne $file.size){return $denied}
