@@ -34,6 +34,10 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 - The dashboard scope secure file intentionally has `scopeComplete`,
   `ownershipReviewComplete`, and `dependenciesComplete` set to false.
   Planning remains blocked until a protected scope review records complete evidence.
+- GitHub revision review is authorized for `ryanMicrosoftTest`.
+- Azure DevOps deployment approval is authorized for
+  `admin@MngEnvMCAP372892.onmicrosoft.com`. The Entra identity and GitHub login are
+  separate identities, and the secure trust policy uses the GitHub login.
 
 ## Workload lifecycle pipeline
 

@@ -23,6 +23,8 @@
 - The Data Factory dependency is
   `/subscriptions/910ebf13-1058-405d-b6cf-eda03e5288d1/resourceGroups/AFDCookBookRG/providers/Microsoft.DataFactory/factories/BicepADF`.
 - The scope manifest remains incomplete and therefore planning remains blocked.
+- The GitHub PR reviewer is `ryanMicrosoftTest`; the Azure DevOps environment approver is
+  `admin@MngEnvMCAP372892.onmicrosoft.com`.
 - These checks validate local implementation only. They do not establish Azure effective
   access, exact-revision maintainer review, protected Azure DevOps resources, a target-state
   import, or any deployment approval.
