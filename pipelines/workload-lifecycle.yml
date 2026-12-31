@@ -5,6 +5,10 @@ parameters:
   - name: workload
     displayName: Workload (folder under stacks/resource-groups, same as the resource group)
     type: string
+    default: my-first-static-web-app
+    # Every folder with a disposable.json marker. Azure DevOps shows a drop-down from 4 values up.
+    values:
+      - my-first-static-web-app
   - name: action
     displayName: Action (run import once before the first destroy)
     type: string

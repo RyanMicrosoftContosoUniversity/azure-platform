@@ -40,6 +40,18 @@ Describe 'Test-WorkloadPlan' {
     }
 }
 
+Describe 'Workload lifecycle pipeline pick list' {
+    It 'offers exactly the folders marked as disposable' {
+        $root = Join-Path $PSScriptRoot '..\..'
+        $yaml = Get-Content -Raw (Join-Path $root 'pipelines\workload-lifecycle.yml')
+        $block = [regex]::Match($yaml, '(?s)- name: workload\b.*?values:(.*?)- name: action').Groups[1].Value
+        $listed = @([regex]::Matches($block, '(?m)^\s*- (\S+)') | ForEach-Object { $_.Groups[1].Value })
+        $marked = @(Get-ChildItem (Join-Path $root 'stacks\resource-groups\*\disposable.json') |
+            ForEach-Object { $_.Directory.Name })
+        ($listed | Sort-Object) -join ',' | Should Be (($marked | Sort-Object) -join ',')
+    }
+}
+
 Describe 'Workload lifecycle script refusals' {
     $lifecycle = Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-workload-lifecycle.ps1'
 

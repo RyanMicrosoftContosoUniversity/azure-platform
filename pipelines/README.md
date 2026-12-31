@@ -17,6 +17,7 @@ the state key `resource-groups/<name>.tfstate`. To add a workload, its folder ne
 - variables `subscription_id` and `import_existing`
 - `imports.tf`, gated on `import_existing`
 - `disposable.json` containing `{ "disposable": true }`
+- its name in the `workload` parameter's `values` list in `workload-lifecycle.yml`
 
 [my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
 
