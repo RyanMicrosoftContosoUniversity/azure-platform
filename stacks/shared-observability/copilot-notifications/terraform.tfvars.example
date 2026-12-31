@@ -1,0 +1,17 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+sms_country_code = "1"
+sms_phone_number = "5555550100"
+
+location              = "eastus"
+resource_group_name   = "rg-copilot-notify-eus"
+create_resource_group = true
+
+workspace_name                = "Fabric-LAW"
+workspace_resource_group_name = "fabric-rg"
+create_workspace              = false
+
+action_group_name = "ag-copilot-notify"
+
+alert_evaluation_frequency = "PT5M"
+alert_window_duration      = "PT15M"

@@ -13,3 +13,12 @@ Group references and tags are protected inputs declared in
 `recovery-candidates\inputs.tf.txt`. Their current values are private session artifacts,
 not a durable recovery store. Retain reviewed inputs in approved protected storage and
 verify access before relying on recovery.
+
+## Copilot notification infrastructure
+
+The canonical Terraform source for the Copilot notification deployment is under
+`copilot-notifications`. It reuses `Fabric-LAW` and keeps the dedicated
+`rg-copilot-notify-eus` support resources outside the Fabric-LAW workspace lifecycle.
+The existing state key remains
+`external-needs-home/copilot-notifications.tfstate`; no state migration or Azure apply is
+authorized by this source consolidation.

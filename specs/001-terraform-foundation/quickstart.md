@@ -34,7 +34,12 @@
 - A proposed inert `disposable-test` stack was added for a resource group and empty
   storage account, without a lifecycle marker. It is not approved or deployable through
   the workload pipeline.
-- On 2026-12-31 the final repository validation suite passed 295 tests, including the
+- On 2026-12-31 the Copilot notification infrastructure was consolidated into
+  `stacks/shared-observability/copilot-notifications`. The source reuses `Fabric-LAW`
+  and the dedicated `rg-copilot-notify-eus` support scope. Its existing
+  `external-needs-home/copilot-notifications.tfstate` key is preserved without migration
+  or Azure changes. Private `terraform.tfvars` and `client-cert.pem` inputs remain local.
+- On 2026-12-31 the final repository validation suite passed 297 tests, including the
   dashboard export alignment and disposable-test candidate coverage.
 - Local implementation review fixes passed the complete CI and inventory Pester suite:
   262 tests passed, 0 failed.
