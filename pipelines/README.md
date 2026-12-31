@@ -170,6 +170,13 @@ its lifetime, so an indefinitely repeating extension is not a valid renewal stra
 Policy administration, independent deletion detection, writer permissions
 and recovery remain to be designed and verified; in particular, `fabric-sc` has broad
 existing permissions and must not be assumed unable to alter the store or its policy.
+The container and policy require separate review. Before enabling any import or apply,
+verify immutable append-only retention for the full managed-stack lifetime, independent
+writer and administrator restrictions (`fabric-sc` must not administer the ledger),
+independent deletion and version detection, and event logging. The implementation must
+hold a lock covering the exact state key and its ledger record from durable pending
+recording through durable no-change verification. Interrupted or failed verification
+must leave a pending record that blocks subsequent applies.
 `scripts\ci\test-import-ledger-chain.ps1` validates ordered pending and verified record
 payloads against a supplied sequence-and-digest anchor, including interrupted events and
 state-identity conflicts. It does not authenticate or retain that anchor, read Azure storage,
