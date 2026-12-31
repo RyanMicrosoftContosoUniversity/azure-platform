@@ -15,6 +15,7 @@ Describe 'Credential-free Terraform validation' {
             $global:LASTEXITCODE=0
             if ($args[0] -eq 'version') { '{"terraform_version":"1.13.4"}' }
         }
+
         try {
             foreach($name in $names){Set-Item -LiteralPath "Env:$name" -Value 'unsafe-inherited-value'}
             $env:AGENT_TEMPDIRECTORY=$temp
@@ -30,6 +31,23 @@ Describe 'Credential-free Terraform validation' {
             Remove-Item Function:\terraform -ErrorAction SilentlyContinue
             Remove-Variable TFValidationProbe -Scope Global -ErrorAction SilentlyContinue
             foreach($name in $names){if($null -eq $saved[$name]){Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue}else{Set-Item -LiteralPath "Env:$name" -Value $saved[$name]}}
+        }
+    }
+
+    Describe 'Terraform validation pipeline installer' {
+        BeforeAll {
+            $pipeline = Get-Content -Raw (Join-Path $PSScriptRoot '..\..\pipelines\terraform-validation.yml')
+            $template = Get-Content -Raw (Join-Path $PSScriptRoot '..\..\pipelines\templates\install-terraform.yml')
+        }
+        It 'installs through the shared template before the separate validation step' {
+            $install = $pipeline.IndexOf('- template: templates/install-terraform.yml')
+            $validate = $pipeline.IndexOf('scripts/ci/validate-terraform.ps1')
+            $install | Should -BeGreaterOrEqual 0
+            $validate | Should -BeGreaterThan $install
+            $pipeline | Should -Not -Match 'Invoke-WebRequest|Get-FileHash|Expand-Archive|\$env:PATH'
+            $pipeline | Should -Match '(?s)- template: templates/install-terraform.yml\s+- pwsh:'
+            $pipeline | Should -Match "(?s)displayName: Credential-free Terraform validation\s+env:\s+SYSTEM_ACCESSTOKEN: ''"
+            $template | Should -Match '##vso\[task\.prependpath\]\$directory'
         }
     }
 }
