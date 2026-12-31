@@ -149,7 +149,7 @@ Describe 'Workload lifecycle script refusals' {
                 $global:workloadTestApplied | Should -Be $false
             }
         }
-        It 'continues to apply valid import and create plans' {
+        It 'allows planning but blocks valid import and create applies without trusted freshness and locking' {
             foreach ($action in @('import', 'create')) {
                 $operation = if ($action -eq 'import') { 'no-op' } else { 'create' }
                 $resource = @{ id = $script:groupId; name = $script:workload }
@@ -161,8 +161,11 @@ Describe 'Workload lifecycle script refusals' {
                     })
                 } | ConvertTo-Json -Depth 20 -Compress
                 $global:workloadTestApplied = $false
-                & $script:lifecycle -Phase apply -Action $action -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest
-                $global:workloadTestApplied | Should -Be $true
+                { & $script:lifecycle -Phase plan -Action $action -Workload $script:workload -PlanDirectory $TestDrive } |
+                    Should -Not -Throw
+                { & $script:lifecycle -Phase apply -Action $action -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } |
+                    Should -Throw '*trusted approved baseline and protected lock*'
+                $global:workloadTestApplied | Should -Be $false
             }
         }
     }

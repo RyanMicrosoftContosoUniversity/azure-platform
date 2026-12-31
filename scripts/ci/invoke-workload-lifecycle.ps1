@@ -78,6 +78,7 @@ $plan = Read-Plan
 $problems = @(Test-WorkloadPlan -Plan $plan -Action $Action -SubscriptionId $subscription -ResourceGroup $Workload)
 if ($problems.Count) { throw "Unsafe plan:`n$($problems -join "`n")" }
 Assert-GroupContents $plan
+throw 'Apply is disabled: a trusted approved baseline and protected lock for a fresh comparison are unavailable. A new plan is required once they are configured.'
 Invoke-Terraform apply -input=false -no-color $planFile
 
 if ($Action -eq 'destroy') {

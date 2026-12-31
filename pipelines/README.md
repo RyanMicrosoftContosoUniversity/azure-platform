@@ -41,13 +41,16 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` imports or recreates one disposable workload. Choose the
-`workload` and `action`; each run plans, waits for manual approval, then applies that plan.
+`workload-lifecycle.yml` can plan one disposable workload, but **all applies are blocked**.
+The lifecycle does not yet have a trusted approved baseline or a protected lock covering
+fresh observation through apply. A new plan will be required after those are configured.
+The baseline must cover the plan digest, state freshness and the exact in-scope resource IDs
+and relevant properties; resource-group inventory and state-key checks remain separate gates.
 
-1. `import`: adopts existing resources. The plan must change nothing.
+1. `import`: plans adoption of existing resources. The plan must change nothing.
 2. `destroy`: currently blocked. Group listings do not establish complete child and extension
    resource coverage or external dependencies, and no lock spans the final check and apply.
-3. `create`: builds it again from configuration. Data and site content are not restored.
+3. `create`: plans a rebuild from configuration. Data and site content are not restored.
 
 The workload name is the folder under `stacks\resource-groups`, the resource group name and
 the state key `resource-groups/<name>.tfstate`. To add a workload, its folder needs:
