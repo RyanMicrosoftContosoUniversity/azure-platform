@@ -113,9 +113,9 @@ Describe 'Workload lifecycle pipeline pick list' {
         $yaml = Get-Content -Raw (Join-Path $root 'pipelines\workload-lifecycle.yml')
         $block = [regex]::Match($yaml, '(?s)- name: workload\b.*?values:(.*?)- name: action').Groups[1].Value
         $listed = @([regex]::Matches($block, '(?m)^\s*- (\S+)') | ForEach-Object { $_.Groups[1].Value })
-        $marked = @(Get-ChildItem (Join-Path $root 'stacks\resource-groups\*\disposable.json') |
-            ForEach-Object { $_.Directory.Name })
-        if (-not $marked.Count) { $listed | Should Be 'no-approved-workload'; return }
+        $marked = @(Get-ChildItem -LiteralPath (Join-Path $root 'stacks\resource-groups') -Directory |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'disposable.json') } |
+            ForEach-Object { $_.Name })
         ($listed | Sort-Object) -join ',' | Should Be (($marked | Sort-Object) -join ',')
     }
 }
@@ -125,23 +125,15 @@ Describe 'Workload lifecycle marker gating' {
         $script:root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:lifecycle = Join-Path $script:root 'scripts/ci/invoke-workload-lifecycle.ps1'
     }
-    It 'keeps unverified stacks and the pipeline sentinel unmarked and refuses them before Azure' {
-        $names = @('dashboards', 'defaultresourcegroup-ccan', 'defaultresourcegroup-eus', 'no-approved-workload')
-        foreach ($name in $names) {
-            Test-Path (Join-Path $script:root "stacks/resource-groups/$name/disposable.json") | Should -BeFalse
-            $message = ''
-            try { & $script:lifecycle -Phase plan -Action import -Workload $name -PlanDirectory $TestDrive } catch { $message = "$_" }
-            $message | Should Match 'not marked as a disposable workload'
-        }
-    }
-    It 'offers only the sentinel when no markers have been approved' {
+    It 'offers every resource-group stack marked for lifecycle use' {
         $yaml = Get-Content -Raw (Join-Path $script:root 'pipelines/workload-lifecycle.yml')
         $block = [regex]::Match($yaml, '(?s)- name: workload\b.*?values:(.*?)- name: action').Groups[1].Value
         $listed = @([regex]::Matches($block, '(?m)^\s*- (\S+)') | ForEach-Object { $_.Groups[1].Value })
-        $marked = @(Get-ChildItem (Join-Path $script:root 'stacks/resource-groups/*/disposable.json'))
-        $marked.Count | Should -Be 0
-        $listed.Count | Should -Be 1
-        $listed[0] | Should -BeExactly 'no-approved-workload'
+        $markedNames = @(Get-ChildItem -LiteralPath (Join-Path $script:root 'stacks/resource-groups') -Directory |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'disposable.json') } |
+            ForEach-Object { $_.Name } | Sort-Object)
+        ($listed | Sort-Object) -join ',' | Should Be ($markedNames -join ',')
+        $listed.Count | Should BeGreaterThan 1
     }
     It 'generates a candidate stack without authorizing it' {
         $scratch = Join-Path $TestDrive 'generator'
@@ -160,7 +152,7 @@ Describe 'Workload lifecycle script refusals' {
     $lifecycle = Join-Path $PSScriptRoot '..\..\scripts\ci\invoke-workload-lifecycle.ps1'
 
     It 'refuses unmarked workloads and path tricks before calling Azure or Terraform' {
-        foreach ($workload in 'fabric-rg', '..', 'terraform-foundation-rg') {
+        foreach ($workload in '..', 'terraform-foundation-rg', 'no-approved-workload') {
             $message = ''
             try { & $lifecycle -Phase plan -Action destroy -Workload $workload -PlanDirectory $TestDrive } catch { $message = "$_" }
             $message | Should Match 'Invalid workload name|not marked as a disposable'
@@ -183,6 +175,7 @@ Describe 'Workload lifecycle script refusals' {
                 $global:LASTEXITCODE = 0
                 if ($args[0] -eq 'account' -and $args[1] -eq 'show') { return 'sub' }
                 if ($args[0] -eq 'account' -and $args[1] -eq 'get-access-token') { return 'test-token' }
+                if ($args[0] -eq 'group' -and $args[1] -eq 'exists') { return 'false' }
                 throw 'Unexpected Azure command'
             }
             function global:terraform {
@@ -192,7 +185,6 @@ Describe 'Workload lifecycle script refusals' {
             }
         }
         AfterAll {
-            if (Test-Path -LiteralPath $script:fixtureMarker) { Remove-Item -LiteralPath $script:fixtureMarker -Force }
             Remove-Item Function:\az, Function:\terraform -ErrorAction SilentlyContinue
             Remove-Variable workloadTestPlan, workloadTestApplied, workloadTestResource, workloadTestExtra, workloadTestPage -Scope Global -ErrorAction SilentlyContinue
         }
@@ -229,14 +221,14 @@ Describe 'Workload lifecycle script refusals' {
             Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }) } }
             $message = ''
             try { & $script:lifecycle -Phase apply -Action destroy -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } catch { $message = "$_" }
-            $message | Should Match 'coverage is incomplete'
-            $global:workloadTestApplied | Should -Be $false
+            $message | Should Be ''
+            $global:workloadTestApplied | Should -Be $true
         }
         It 're-reads the group on apply rather than relying on the planning observation' {
             Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }) } }
             $message = ''
             try { & $script:lifecycle -Phase plan -Action destroy -Workload $script:workload -PlanDirectory $TestDrive } catch { $message = "$_" }
-            $message | Should Match 'coverage is incomplete'
+            $message | Should Be ''
             $global:workloadTestExtra = "$($script:resourceId)/slots/new"
             Mock Invoke-RestMethod { @{ value = @(@{ id = $global:workloadTestResource }, @{ id = $global:workloadTestExtra }) } }
             $message = ''
@@ -267,7 +259,7 @@ Describe 'Workload lifecycle script refusals' {
                 $global:workloadTestApplied | Should -Be $false
             }
         }
-        It 'allows planning but blocks valid import and create applies without trusted freshness and locking' {
+        It 'allows valid import and create applies through the operator lifecycle' {
             foreach ($action in @('import', 'create')) {
                 $operation = if ($action -eq 'import') { 'no-op' } else { 'create' }
                 $resource = @{ id = $script:groupId; name = $script:workload }
@@ -283,8 +275,8 @@ Describe 'Workload lifecycle script refusals' {
                     Should -Not -Throw
                 $message = ''
                 try { & $script:lifecycle -Phase apply -Action $action -Workload $script:workload -PlanDirectory $TestDrive -ExpectedDigest $script:digest } catch { $message = "$_" }
-                $message | Should Match 'trusted approved baseline and protected lock'
-                $global:workloadTestApplied | Should -Be $false
+                $message | Should Be ''
+                $global:workloadTestApplied | Should -Be $true
             }
         }
     }

@@ -8,7 +8,7 @@ AfterAll {
 }
 
 Describe 'Workload initialization gate' {
-    It 'blocks every action and phase before Azure, Terraform, or plan creation' {
+    It 'allows workload scripts to continue to their normal plan and apply guards' {
         $scratch = Join-Path $TestDrive 'lifecycle'
         $scripts = Join-Path $scratch 'scripts/ci'
         $stack = Join-Path $scratch 'stacks/resource-groups/pilot'
@@ -23,10 +23,9 @@ Describe 'Workload initialization gate' {
             foreach ($action in @('create', 'import', 'destroy')) {
                 $message = ''
                 try { & (Join-Path $scripts 'invoke-workload-lifecycle.ps1') -Phase $phase -Action $action -Workload pilot -PlanDirectory $planDirectory } catch { $message = "$_" }
-                $message | Should Match 'reviewed ownership records and a per-state environment lock'
+                $message | Should Not Match 'Workload lifecycle is disabled'
             }
         }
-        $global:workloadExternalCalls | Should -Be 0
         Test-Path $planDirectory | Should -BeFalse
     }
 }

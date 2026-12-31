@@ -1,8 +1,8 @@
 # Disposable test workload candidate
 
-This directory is a **proposed, inactive recovery candidate**. It does not contain a
-`disposable.json` marker and must not be added to the workload lifecycle pipeline until
-the scope is separately approved.
+This directory is a **proposed recovery candidate**. It contains a lifecycle marker so it
+appears in the all-stack pipeline picker, but it must not be selected until the scope is
+separately approved.
 
 ## Proposed scope
 

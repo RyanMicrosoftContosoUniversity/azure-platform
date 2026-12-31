@@ -48,18 +48,11 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 
 ## Workload lifecycle pipeline
 
-`workload-lifecycle.yml` currently has **no approved workloads**. Initialization and planning
-are hard-blocked until checks for reviewed, append-only ownership records in a separate
-container and a per-state Azure DevOps environment lock are implemented and those controls
-are configured and verified. Records must bind
-the workload, exact state key, owner, approved resources and review digest. The environment
-lock must span verification through initialization; Terraform's native backend lease is also
-required for state operations. No state ownership checks are implemented in this path yet.
-All applies are also blocked.
-The lifecycle does not yet have a trusted approved baseline or a protected lock covering
-fresh observation through apply. A new plan will be required after those are configured.
-The baseline must cover the plan digest, state freshness and the exact in-scope resource IDs
-and relevant properties; resource-group inventory and state-key checks remain separate gates.
+`workload-lifecycle.yml` lists all 41 resource-group directories under
+`stacks\resource-groups`, and each directory has a lifecycle marker for pipeline discovery.
+Folders without a complete Terraform root remain unexecutable until their HCL and import
+configuration are provided and reviewed. A marker does not by itself prove recreation
+coverage or authorize an import/destroy/create operation.
 
 1. `import`: plans adoption of existing resources. The plan must change nothing.
 2. `destroy`: currently blocked. Group listings do not establish complete child and extension
@@ -83,8 +76,8 @@ To add an approved workload, its folder needs:
 
 [my-first-static-web-app](../stacks/resource-groups/my-first-static-web-app/) is the example.
 `scripts\new-workload-stack.ps1 -Name <group> -Location <region>` creates these files for a
-resource group without a marker; add the group's other resources and complete the review
-before adding a marker and replacing the `no-approved-workload` sentinel in `values`.
+resource group and adds no marker. Add the group's other resources, complete the review,
+and then add `disposable.json` and the folder name to the pipeline values list.
 
 A recreated web app gets a new hostname. `containers-web-app-rg` runs on an App Service plan
 in `az-web-app-rg`, which must exist first.

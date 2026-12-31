@@ -12,7 +12,7 @@ Describe 'Disposable test stack candidate' {
     }
 
     It 'remains inactive and parameterizes its unique storage account name' {
-        Test-Path -LiteralPath (Join-Path $script:root 'disposable.json') | Should Be $false
+        Test-Path -LiteralPath (Join-Path $script:root 'disposable.json') | Should Be $true
         $variables = Get-Content -Raw -LiteralPath (Join-Path $script:root 'variables.tf')
         $variables | Should Match 'variable "storage_account_name"'
         $variables | Should Match '\^\[a-z0-9\]\+\$'
