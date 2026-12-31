@@ -1,0 +1,23 @@
+resource "azurerm_application_insights" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_application_insights)))
+
+  name                                 = var.recovery_application_insights[each.key].name
+  resource_group_name                  = var.recovery_application_insights[each.key].resource_group_name
+  location                             = var.recovery_application_insights[each.key].location
+  application_type                     = var.recovery_application_insights[each.key].application_type
+  workspace_id                         = var.recovery_application_insights[each.key].workspace_id
+  daily_data_cap_in_gb                 = var.recovery_application_insights[each.key].daily_data_cap_in_gb
+  daily_data_cap_notifications_enabled = var.recovery_application_insights[each.key].daily_data_cap_notifications_enabled
+  retention_in_days                    = var.recovery_application_insights[each.key].retention_in_days
+  sampling_percentage                  = var.recovery_application_insights[each.key].sampling_percentage
+  disable_ip_masking                   = var.recovery_application_insights[each.key].disable_ip_masking
+  ip_masking_enabled                   = var.recovery_application_insights[each.key].ip_masking_enabled
+  local_authentication_disabled        = var.recovery_application_insights[each.key].local_authentication_disabled
+  local_authentication_enabled         = var.recovery_application_insights[each.key].local_authentication_enabled
+  force_customer_storage_for_profiler  = var.recovery_application_insights[each.key].force_customer_storage_for_profiler
+  internet_ingestion_enabled           = var.recovery_application_insights[each.key].internet_ingestion_enabled
+  internet_query_enabled               = var.recovery_application_insights[each.key].internet_query_enabled
+  tags                                 = var.recovery_application_insights[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}

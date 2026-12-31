@@ -1,0 +1,18 @@
+variable "fabric_capacities" {
+  type = map(object({
+    name                   = string
+    resource_group_name    = string
+    location               = string
+    administration_members = set(string)
+    sku_name               = string
+    sku_tier               = string
+    tags                   = optional(map(string))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.fabric_capacities) : can(regex("^capacity_[0-9]+$", key))])
+    error_message = "Capacity keys must be non-identifying capacity_<number> labels."
+  }
+}

@@ -1,0 +1,35 @@
+resource "azapi_resource" "fabric_workspace_link_1" {
+  type                      = "Microsoft.Fabric/privateLinkServicesForFabric@2024-06-01"
+  name                      = var.fabric_private_links.link_1.name
+  parent_id                 = var.fabric_private_links.link_1.parent_id
+  location                  = "global"
+  tags                      = var.fabric_private_links.link_1.tags
+  schema_validation_enabled = false
+
+  body = {
+    properties = {
+      tenantId    = var.fabric_private_links.link_1.tenant_id
+      workspaceId = var.fabric_private_links.link_1.workspace_id
+    }
+  }
+
+  lifecycle { prevent_destroy = true }
+}
+
+resource "azapi_resource" "fabric_workspace_link_2" {
+  type                      = "Microsoft.Fabric/privateLinkServicesForFabric@2024-06-01"
+  name                      = var.fabric_private_links.link_2.name
+  parent_id                 = var.fabric_private_links.link_2.parent_id
+  location                  = "global"
+  tags                      = var.fabric_private_links.link_2.tags
+  schema_validation_enabled = false
+
+  body = {
+    properties = {
+      tenantId    = var.fabric_private_links.link_2.tenant_id
+      workspaceId = var.fabric_private_links.link_2.workspace_id
+    }
+  }
+
+  lifecycle { prevent_destroy = true }
+}

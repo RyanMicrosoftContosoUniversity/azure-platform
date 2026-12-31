@@ -1,0 +1,35 @@
+variable "recovery_virtual_networks" {
+  type = map(object({
+    name                           = string
+    resource_group_name            = string
+    location                       = string
+    address_space                  = list(string)
+    private_endpoint_vnet_policies = string
+    tags                           = optional(map(string))
+    subnets = list(object({
+      name                                          = string
+      address_prefixes                              = list(string)
+      default_outbound_access_enabled               = bool
+      private_endpoint_network_policies             = string
+      private_link_service_network_policies_enabled = bool
+      route_table_id                                = optional(string)
+      security_group                                = optional(string)
+      service_endpoint_policy_ids                   = set(string)
+      service_endpoints                             = set(string)
+      delegation = list(object({
+        name = string
+        service_delegation = list(object({
+          name    = string
+          actions = set(string)
+        }))
+      }))
+    }))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_virtual_networks) : can(regex("^vnet_[0-9]+$", key))])
+    error_message = "Virtual network keys must be non-identifying vnet_<number> labels."
+  }
+}

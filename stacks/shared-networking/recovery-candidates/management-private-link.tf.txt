@@ -1,0 +1,8 @@
+resource "azapi_resource" "management_private_link" {
+  type      = "Microsoft.Authorization/resourceManagementPrivateLinks@2020-05-01"
+  name      = var.management_private_link.name
+  parent_id = var.management_private_link.parent_id
+  location  = var.management_private_link.location
+
+  lifecycle { prevent_destroy = true }
+}

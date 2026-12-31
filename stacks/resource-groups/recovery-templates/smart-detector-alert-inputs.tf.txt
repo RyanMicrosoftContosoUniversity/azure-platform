@@ -1,0 +1,26 @@
+variable "recovery_smart_detector_alerts" {
+  type = map(object({
+    name                = string
+    resource_group_name = string
+    description         = optional(string)
+    detector_type       = string
+    enabled             = bool
+    frequency           = string
+    severity            = string
+    scope_resource_ids  = set(string)
+    throttling_duration = optional(string)
+    tags                = optional(map(string))
+    action_group = object({
+      ids             = set(string)
+      email_subject   = optional(string)
+      webhook_payload = optional(string)
+    })
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_smart_detector_alerts) : can(regex("^alert_[0-9]+$", key))])
+    error_message = "Smart-detector alert keys must be non-identifying alert_<number> labels."
+  }
+}

@@ -1,0 +1,26 @@
+trigger: none
+
+pr:
+  branches:
+    include:
+      - develop
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    persistCredentials: false
+
+  - template: templates/install-terraform.yml
+
+  - pwsh: |
+      $ErrorActionPreference = 'Stop'
+      . '$(Build.SourcesDirectory)/scripts/ci/test-repository-content.ps1'
+      $contentCheck = Test-RepositoryContent -RepositoryRoot '$(Build.SourcesDirectory)'
+      if (-not $contentCheck.allowed) { throw 'Tracked repository content requires review.' }
+      & '$(Build.SourcesDirectory)/scripts/ci/validate-terraform.ps1'
+    displayName: Credential-free Terraform validation
+    env:
+      SYSTEM_ACCESSTOKEN: ''

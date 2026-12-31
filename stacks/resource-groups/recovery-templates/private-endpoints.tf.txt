@@ -1,0 +1,27 @@
+resource "azurerm_private_endpoint" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_private_endpoints)))
+
+  name                          = var.recovery_private_endpoints[each.key].name
+  resource_group_name           = var.recovery_private_endpoints[each.key].resource_group_name
+  location                      = var.recovery_private_endpoints[each.key].location
+  subnet_id                     = var.recovery_private_endpoints[each.key].subnet_id
+  custom_network_interface_name = var.recovery_private_endpoints[each.key].custom_network_interface_name
+  tags                          = var.recovery_private_endpoints[each.key].tags
+
+  private_service_connection {
+    name                           = var.recovery_private_endpoints[each.key].connection.name
+    private_connection_resource_id = var.recovery_private_endpoints[each.key].connection.resource_id
+    is_manual_connection           = var.recovery_private_endpoints[each.key].connection.is_manual
+    subresource_names             = var.recovery_private_endpoints[each.key].connection.subresource_names
+  }
+
+  dynamic "private_dns_zone_group" {
+    for_each = var.recovery_private_endpoints[each.key].dns_zone_group == null ? [] : [var.recovery_private_endpoints[each.key].dns_zone_group]
+    content {
+      name                 = private_dns_zone_group.value.name
+      private_dns_zone_ids = private_dns_zone_group.value.zone_ids
+    }
+  }
+
+  lifecycle { prevent_destroy = true }
+}

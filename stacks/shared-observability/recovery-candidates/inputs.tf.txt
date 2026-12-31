@@ -1,0 +1,11 @@
+variable "recovery_values" {
+  type      = map(string)
+  sensitive = true
+  nullable  = false
+}
+
+variable "workspace_tags" {
+  type      = map(map(string))
+  sensitive = true
+  nullable  = false
+}

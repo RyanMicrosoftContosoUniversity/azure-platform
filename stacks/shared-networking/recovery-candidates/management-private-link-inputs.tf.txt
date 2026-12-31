@@ -1,0 +1,8 @@
+variable "management_private_link" {
+  type = object({
+    name      = string
+    parent_id = string
+    location  = string
+  })
+  sensitive = true
+}

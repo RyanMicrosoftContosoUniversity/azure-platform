@@ -1,0 +1,17 @@
+resource "azurerm_public_ip" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_public_ips)))
+
+  name                    = var.recovery_public_ips[each.key].name
+  resource_group_name     = var.recovery_public_ips[each.key].resource_group_name
+  location                = var.recovery_public_ips[each.key].location
+  allocation_method       = var.recovery_public_ips[each.key].allocation_method
+  sku                     = var.recovery_public_ips[each.key].sku
+  sku_tier                = var.recovery_public_ips[each.key].sku_tier
+  ip_version              = var.recovery_public_ips[each.key].ip_version
+  ddos_protection_mode    = var.recovery_public_ips[each.key].ddos_protection_mode
+  idle_timeout_in_minutes = var.recovery_public_ips[each.key].idle_timeout_in_minutes
+  zones                   = var.recovery_public_ips[each.key].zones
+  tags                    = var.recovery_public_ips[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}

@@ -1,0 +1,11 @@
+variable "fabric_private_links" {
+  type = map(object({
+    name         = string
+    parent_id    = string
+    tenant_id    = string
+    workspace_id = string
+    tags         = map(string)
+  }))
+  sensitive = true
+  nullable  = false
+}

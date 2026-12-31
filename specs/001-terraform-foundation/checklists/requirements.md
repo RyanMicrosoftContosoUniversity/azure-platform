@@ -6,7 +6,7 @@
 
 ## Content Quality
 
-- [x] No implementation details (languages, frameworks, APIs)
+- [ ] No implementation details (languages, frameworks, APIs)
 - [x] Focused on user value and business needs
 - [x] Written for non-technical stakeholders
 - [x] All mandatory sections completed
@@ -27,11 +27,14 @@
 - [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
-- [x] No implementation details leak into specification
+- [ ] No implementation details leak into specification
 
 ## Notes
 
-- Validation passed. Terraform and Azure terminology is retained only to define the
-  requested scope; implementation choices such as backend selection are deferred to
-  planning. One pilot import, reviewed applies, zero-change import verification, and
-  shared-resource protection have explicit acceptance criteria.
+- The two implementation-detail criteria remain unchecked because the user explicitly
+  requires `aztfexport`, Terraform, Azure DevOps and reuse of a named existing backend,
+  and the constitution specifies the provider preference. These are intentional scope and
+  governance constraints rather than unresolved design choices.
+- The remaining 14 criteria pass for specification readiness. This checklist does not
+  assert implementation or acceptance is complete. Existing research, tasks and contracts
+  still need alignment with this revision during subsequent planning.

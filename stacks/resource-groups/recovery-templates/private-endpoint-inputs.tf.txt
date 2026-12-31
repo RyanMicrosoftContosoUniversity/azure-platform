@@ -1,0 +1,27 @@
+variable "recovery_private_endpoints" {
+  type = map(object({
+    name                          = string
+    resource_group_name           = string
+    location                      = string
+    subnet_id                     = string
+    custom_network_interface_name = optional(string)
+    tags                          = optional(map(string))
+    connection = object({
+      name              = string
+      resource_id       = string
+      is_manual         = bool
+      subresource_names = list(string)
+    })
+    dns_zone_group = optional(object({
+      name     = string
+      zone_ids = set(string)
+    }))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_private_endpoints) : can(regex("^private_endpoint_[0-9]+$", key))])
+    error_message = "Private endpoint keys must be non-identifying private_endpoint_<number> labels."
+  }
+}

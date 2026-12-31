@@ -1,0 +1,49 @@
+resource "azurerm_monitor_action_group" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_action_groups)))
+
+  name                = var.recovery_action_groups[each.key].name
+  resource_group_name = var.recovery_action_groups[each.key].resource_group_name
+  location            = var.recovery_action_groups[each.key].location
+  short_name          = var.recovery_action_groups[each.key].short_name
+  enabled             = var.recovery_action_groups[each.key].enabled
+  tags                = var.recovery_action_groups[each.key].tags
+
+  dynamic "arm_role_receiver" {
+    for_each = var.recovery_action_groups[each.key].arm_role_receivers
+    content {
+      name                    = arm_role_receiver.value.name
+      role_id                 = arm_role_receiver.value.role_id
+      use_common_alert_schema = arm_role_receiver.value.use_common_alert_schema
+    }
+  }
+
+  dynamic "email_receiver" {
+    for_each = var.recovery_action_groups[each.key].email_receivers
+    content {
+      name                    = email_receiver.value.name
+      email_address           = email_receiver.value.email_address
+      use_common_alert_schema = email_receiver.value.use_common_alert_schema
+    }
+  }
+
+  dynamic "sms_receiver" {
+    for_each = var.recovery_action_groups[each.key].sms_receivers
+    content {
+      name         = sms_receiver.value.name
+      country_code = sms_receiver.value.country_code
+      phone_number = sms_receiver.value.phone_number
+    }
+  }
+
+  dynamic "logic_app_receiver" {
+    for_each = var.recovery_action_groups[each.key].logic_app_receivers
+    content {
+      name                    = logic_app_receiver.value.name
+      resource_id             = logic_app_receiver.value.resource_id
+      callback_url            = logic_app_receiver.value.callback_url
+      use_common_alert_schema = logic_app_receiver.value.use_common_alert_schema
+    }
+  }
+
+  lifecycle { prevent_destroy = true }
+}

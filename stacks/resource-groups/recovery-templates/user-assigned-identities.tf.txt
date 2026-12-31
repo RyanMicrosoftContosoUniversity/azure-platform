@@ -1,0 +1,10 @@
+resource "azurerm_user_assigned_identity" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_identities)))
+
+  name                = var.recovery_identities[each.key].name
+  resource_group_name = var.recovery_identities[each.key].resource_group_name
+  location            = var.recovery_identities[each.key].location
+  tags                = var.recovery_identities[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}

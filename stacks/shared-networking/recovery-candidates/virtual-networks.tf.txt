@@ -1,0 +1,13 @@
+resource "azurerm_virtual_network" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_virtual_networks)))
+
+  name                           = var.recovery_virtual_networks[each.key].name
+  resource_group_name            = var.recovery_virtual_networks[each.key].resource_group_name
+  location                       = var.recovery_virtual_networks[each.key].location
+  address_space                  = var.recovery_virtual_networks[each.key].address_space
+  private_endpoint_vnet_policies = var.recovery_virtual_networks[each.key].private_endpoint_vnet_policies
+  subnet                         = [for subnet in var.recovery_virtual_networks[each.key].subnets : merge(subnet, { id = null })]
+  tags                           = var.recovery_virtual_networks[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}

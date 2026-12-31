@@ -1,0 +1,5 @@
+variable "recovery_values" {
+  type      = map(string)
+  sensitive = true
+  nullable  = false
+}

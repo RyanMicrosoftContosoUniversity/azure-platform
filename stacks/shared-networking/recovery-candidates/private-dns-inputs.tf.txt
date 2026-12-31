@@ -1,0 +1,41 @@
+variable "recovery_private_dns_zones" {
+  type = map(object({
+    name                = string
+    resource_group_name = string
+    tags                = optional(map(string))
+    soa = object({
+      email        = string
+      expire_time  = number
+      minimum_ttl  = number
+      refresh_time = number
+      retry_time   = number
+      ttl          = number
+      tags         = optional(map(string))
+    })
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_private_dns_zones) : can(regex("^zone_[0-9]+$", key))])
+    error_message = "Zone keys must be non-identifying zone_<number> labels."
+  }
+}
+
+variable "recovery_private_dns_links" {
+  type = map(object({
+    name                 = string
+    zone_key             = string
+    virtual_network_id   = string
+    registration_enabled = bool
+    resolution_policy    = optional(string)
+    tags                 = optional(map(string))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key, link in var.recovery_private_dns_links : can(regex("^link_[0-9]+$", key)) && can(regex("^zone_[0-9]+$", link.zone_key)) && contains(keys(var.recovery_private_dns_zones), link.zone_key)])
+    error_message = "Link keys must be non-identifying link_<number> labels and refer to an existing zone_<number> key."
+  }
+}

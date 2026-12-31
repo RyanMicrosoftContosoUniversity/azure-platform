@@ -1,0 +1,16 @@
+resource "azurerm_service_plan" "recovery" {
+  for_each = toset(nonsensitive(keys(var.recovery_service_plans)))
+
+  name                         = var.recovery_service_plans[each.key].name
+  resource_group_name          = var.recovery_service_plans[each.key].resource_group_name
+  location                     = var.recovery_service_plans[each.key].location
+  os_type                      = var.recovery_service_plans[each.key].os_type
+  sku_name                     = var.recovery_service_plans[each.key].sku_name
+  maximum_elastic_worker_count = var.recovery_service_plans[each.key].maximum_elastic_worker_count
+  worker_count                 = var.recovery_service_plans[each.key].worker_count
+  per_site_scaling_enabled     = var.recovery_service_plans[each.key].per_site_scaling_enabled
+  zone_balancing_enabled       = var.recovery_service_plans[each.key].zone_balancing_enabled
+  tags                         = var.recovery_service_plans[each.key].tags
+
+  lifecycle { prevent_destroy = true }
+}

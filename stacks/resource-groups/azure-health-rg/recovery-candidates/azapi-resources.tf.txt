@@ -1,0 +1,12 @@
+resource "azapi_resource" "recovery-res-6" {
+  lifecycle { prevent_destroy = true }
+  body = {
+    properties = {
+      publicNetworkAccess = "Enabled"
+    }
+  }
+  location  = "eastus2"
+  name      = "healthdeidservice"
+  parent_id = var.recovery_values.value_001
+  type      = "Microsoft.HealthDataAIServices/deidServices@2024-09-20"
+}

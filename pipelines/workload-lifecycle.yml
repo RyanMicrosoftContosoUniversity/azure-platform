@@ -1,0 +1,134 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: workload
+    displayName: Workload (folder under stacks/resource-groups, same as the resource group)
+    type: string
+    default: my-first-static-web-app
+    values:
+      - adb-dev
+      - adf-dev
+      - adf-tf-rg
+      - ado-self-hosted-runtimes
+      - afdcookbookrg
+      - amc-fabric-data-agent-rg
+      - aml-rg
+      - az-func-manual-upload-rg
+      - az-web-app-rg
+      - azhttopfunctiontestexamp
+      - azure-health-rg
+      - budgeting_rg
+      - containers-web-app-rg
+      - dashboards
+      - defaultresourcegroup-ccan
+      - defaultresourcegroup-eus
+      - dicom-radiology-rg
+      - disposable-test
+      - dp203-85r0ut1
+      - durable-func-rg
+      - fabric-rg
+      - fcsps-dev-westus-rg
+      - func-app-rg
+      - governance-rg
+      - health-agent-orchestrator-rg
+      - multi-llm-chatbot-rg
+      - my-first-static-web-app
+      - my-rg
+      - mylowcostvm_group
+      - rag-app-example-rg
+      - rag-workshop-rg
+      - rg-ailz-spoke-dev-eus2
+      - rg-lab-sql-eastus2
+      - rg-llmops-dev
+      - rg-sledcrud-dev
+      - rheusfunctionapptest
+      - sftp-fabric-app-rg-dev
+      - sql-mi-rg
+      - sql-server-vm-rg
+      - test-capacity-pause-app-rg
+      - theusdurablefunc
+  - name: action
+    displayName: Action (run import once before the first destroy)
+    type: string
+    default: import
+    values:
+      - import
+      - destroy
+      - create
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: Plan
+    displayName: Plan ${{ parameters.action }}
+    steps:
+      - checkout: self
+        persistCredentials: false
+      - template: templates/install-terraform.yml
+      - task: AzureCLI@2
+        name: terraformPlan
+        displayName: Create and check the plan
+        inputs:
+          azureSubscription: fabric-sc
+          scriptType: pscore
+          scriptLocation: inlineScript
+          addSpnToEnvironment: true
+          useGlobalConfig: false
+          inlineScript: |
+            & "$(Build.SourcesDirectory)/scripts/ci/invoke-workload-lifecycle.ps1" -Phase plan `
+              -Action $env:ACTION -Workload $env:WORKLOAD -PlanDirectory "$(Agent.TempDirectory)/plan"
+        env:
+          ACTION: ${{ parameters.action }}
+          WORKLOAD: ${{ parameters.workload }}
+      - publish: $(Agent.TempDirectory)/plan
+        artifact: workload-plan-$(System.JobAttempt)
+
+  - job: Approve
+    displayName: Review the plan
+    dependsOn: Plan
+    pool: server
+    timeoutInMinutes: 1440
+    steps:
+      - task: ManualValidation@0
+        inputs:
+          instructions: >-
+            Review the Terraform plan in the "Create and check the plan" log.
+            Approving applies exactly that plan (${{ parameters.action }} of ${{ parameters.workload }}).
+          onTimeout: reject
+
+  - job: Apply
+    displayName: Apply ${{ parameters.action }}
+    dependsOn:
+      - Plan
+      - Approve
+    variables:
+      planDigest: $[ dependencies.Plan.outputs['terraformPlan.digest'] ]
+    steps:
+      - checkout: self
+        persistCredentials: false
+      - template: templates/install-terraform.yml
+      - download: current
+        patterns: '**/approved.tfplan'
+      - pwsh: |
+          $plans = @(Get-ChildItem -Path "$(Pipeline.Workspace)" -Directory -Filter 'workload-plan-*' |
+            Sort-Object { [int]($_.Name -replace '^.*-') })
+          if (-not $plans.Count) { throw 'No plan artifact was downloaded.' }
+          Write-Host "##vso[task.setvariable variable=planDirectory]$($plans[-1].FullName)"
+        displayName: Locate the plan
+      - task: AzureCLI@2
+        displayName: Apply the approved plan and verify
+        inputs:
+          azureSubscription: fabric-sc
+          scriptType: pscore
+          scriptLocation: inlineScript
+          addSpnToEnvironment: true
+          useGlobalConfig: false
+          inlineScript: |
+            & "$(Build.SourcesDirectory)/scripts/ci/invoke-workload-lifecycle.ps1" -Phase apply `
+              -Action $env:ACTION -Workload $env:WORKLOAD -PlanDirectory "$(planDirectory)" `
+              -ExpectedDigest '$(planDigest)'
+        env:
+          ACTION: ${{ parameters.action }}
+          WORKLOAD: ${{ parameters.workload }}

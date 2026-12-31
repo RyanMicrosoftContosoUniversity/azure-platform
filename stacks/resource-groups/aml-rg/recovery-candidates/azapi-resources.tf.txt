@@ -1,0 +1,140 @@
+resource "azapi_resource" "recovery-res-3" {
+  lifecycle { prevent_destroy = true }
+  body = {
+    properties = {
+      discoveryUrl                  = "${var.recovery_values.value_001}"
+      intellectualPropertyPublisher = null
+      managedResourceGroup = {
+        resourceId = "${var.recovery_values.value_002}"
+      }
+      managedResourceGroupSettings = null
+      mlFlowRegistryUri            = "${var.recovery_values.value_003}"
+      publicNetworkAccess          = "Enabled"
+      regionDetails = [{
+        acrDetails = [{
+          systemCreatedAcrAccount = {
+            acrAccountName = "0d82568c7ae"
+            acrAccountSku  = "Premium"
+            armResourceId = {
+              resourceId = "${var.recovery_values.value_004}"
+            }
+          }
+        }]
+        location = "eastus"
+        storageAccountDetails = [{
+          systemCreatedStorageAccount = {
+            armResourceId = {
+              resourceId = "${var.recovery_values.value_005}"
+            }
+            storageAccountHnsEnabled = false
+            storageAccountName       = "e5362f14511"
+            storageAccountType       = "Standard_LRS"
+          }
+        }]
+      }]
+    }
+  }
+  location  = "eastus"
+  name      = "TEST"
+  parent_id = var.recovery_values.value_006
+  tags = {
+    description = ""
+  }
+  type = "Microsoft.MachineLearningServices/registries@2026-09-15-preview"
+  identity {
+    identity_ids = []
+    type         = "SystemAssigned"
+  }
+}
+resource "azapi_resource" "recovery-res-4" {
+  lifecycle { prevent_destroy = true }
+  body = {
+    kind = "Managed"
+    properties = {
+      authMode      = "Key"
+      compute       = null
+      description   = null
+      mirrorTraffic = {}
+      properties = {
+        AzureAsyncOperationUri     = "${var.recovery_values.value_007}"
+        "azureml.onlineendpointid" = "${var.recovery_values.value_008}"
+      }
+      publicNetworkAccess = "Enabled"
+      traffic = {
+        default = 100
+      }
+    }
+  }
+  location  = "eastus2"
+  name      = "aml-fraud-endpoint"
+  parent_id = var.recovery_values.value_009
+  tags = {
+    source   = "azure-realtime-fraud-detection"
+    workload = "fraud-demo"
+  }
+  type = var.recovery_values.value_010
+  identity {
+    identity_ids = []
+    type         = "SystemAssigned"
+  }
+}
+resource "azapi_resource" "recovery-res-5" {
+  lifecycle { prevent_destroy = true }
+  body = {
+    kind = "Managed"
+    properties = {
+      appInsightsEnabled        = true
+      codeConfiguration         = null
+      dataCollector             = null
+      description               = null
+      egressPublicNetworkAccess = "Enabled"
+      endpointComputeType       = "Managed"
+      environmentId             = "${var.recovery_values.value_011}"
+      environmentVariables = {
+        AML_APP_INSIGHTS_ENABLED  = "true"
+        AML_APP_INSIGHTS_ENDPOINT = "${var.recovery_values.value_012}"
+        AML_APP_INSIGHTS_KEY      = "${var.recovery_values.value_013}"
+        AZUREML_MODEL_DIR         = "/var/azureml-app/azureml-models/fraud-model/1"
+        MLFLOW_MODEL_FOLDER       = "model"
+      }
+      instanceType = "Standard_DS2_v2"
+      livenessProbe = {
+        failureThreshold = 30
+        initialDelay     = "PT10S"
+        period           = "PT10S"
+        successThreshold = 1
+        timeout          = "PT2S"
+      }
+      model          = "${var.recovery_values.value_014}"
+      modelMountPath = null
+      properties = {
+        AzureAsyncOperationUri = "${var.recovery_values.value_015}"
+      }
+      readinessProbe = {
+        failureThreshold = 30
+        initialDelay     = "PT10S"
+        period           = "PT10S"
+        successThreshold = 1
+        timeout          = "PT2S"
+      }
+      requestSettings = {
+        maxConcurrentRequestsPerInstance = 1
+        maxQueueWait                     = "PT0S"
+        requestTimeout                   = "PT5S"
+      }
+      scaleSettings = {
+        scaleType = "Default"
+      }
+      startupProbe = null
+    }
+    sku = {
+      capacity = 1
+      name     = "Default"
+      tier     = "Standard"
+    }
+  }
+  location  = "eastus2"
+  name      = "default"
+  parent_id = azapi_resource.recovery-res-4.id
+  type      = var.recovery_values.value_016
+}

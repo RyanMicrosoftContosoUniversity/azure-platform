@@ -1,0 +1,22 @@
+variable "recovery_public_ips" {
+  type = map(object({
+    name                    = string
+    resource_group_name     = string
+    location                = string
+    allocation_method       = string
+    sku                     = string
+    sku_tier                = string
+    ip_version              = string
+    ddos_protection_mode    = string
+    idle_timeout_in_minutes = number
+    zones                   = optional(set(string))
+    tags                    = optional(map(string))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_public_ips) : can(regex("^public_ip_[0-9]+$", key))])
+    error_message = "Public IP keys must be non-identifying public_ip_<number> labels."
+  }
+}

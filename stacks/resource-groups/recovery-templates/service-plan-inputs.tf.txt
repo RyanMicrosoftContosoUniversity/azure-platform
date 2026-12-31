@@ -1,0 +1,21 @@
+variable "recovery_service_plans" {
+  type = map(object({
+    name                         = string
+    resource_group_name          = string
+    location                     = string
+    os_type                      = string
+    sku_name                     = string
+    maximum_elastic_worker_count = optional(number)
+    worker_count                 = optional(number)
+    per_site_scaling_enabled     = optional(bool)
+    zone_balancing_enabled       = optional(bool)
+    tags                         = optional(map(string))
+  }))
+  sensitive = true
+  nullable  = false
+
+  validation {
+    condition     = alltrue([for key in keys(var.recovery_service_plans) : can(regex("^plan_[0-9]+$", key))])
+    error_message = "Service plan keys must be non-identifying plan_<number> labels."
+  }
+}

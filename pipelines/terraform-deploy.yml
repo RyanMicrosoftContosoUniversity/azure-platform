@@ -1,0 +1,119 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: pullRequestNumber
+    type: number
+    default: 0
+  - name: commit
+    type: string
+    default: unset
+  - name: targetBranch
+    type: string
+    default: develop
+  - name: targetEnvironment
+    type: string
+    default: unset
+  - name: planRunId
+    type: number
+    default: 0
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: VerifyRevision
+    displayName: Verify reviewed revision before plan retrieval
+    steps:
+      - checkout: self
+        persistCredentials: true
+      - task: DownloadSecureFile@1
+        name: trustPolicy
+        inputs:
+          secureFile: terraform-foundation-trust-policy.json
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+          if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+              $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+              $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
+              $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
+            throw 'Protected pipeline trust policy rejected the requested target.'
+          }
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+          try {
+            $env:GH_REVIEW_TOKEN = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+            & (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/assert-trusted-revision.ps1') `
+              -Repository $policy.repository -PullRequestNumber ([int]$env:PR_NUMBER) `
+              -ExpectedCommit $env:PR_COMMIT -RequiredBase $env:TARGET_BRANCH `
+              -TrustedReviewers @($policy.trustedReviewers) -AllowMerged
+          } finally {
+            Remove-Item Env:GH_REVIEW_TOKEN -ErrorAction SilentlyContinue
+            Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+          }
+        displayName: Verify exact revision review
+        env:
+          PR_NUMBER: ${{ parameters.pullRequestNumber }}
+          PR_COMMIT: ${{ parameters.commit }}
+          TARGET_BRANCH: ${{ parameters.targetBranch }}
+          TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+          TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+
+  - job: VerifyApprovedArtifact
+    displayName: Verify the exact approved dashboard plan
+    dependsOn: VerifyRevision
+    steps:
+      - checkout: self
+        persistCredentials: true
+      - task: DownloadSecureFile@1
+        name: trustPolicy
+        inputs:
+          secureFile: terraform-foundation-trust-policy.json
+      - task: DownloadPipelineArtifact@2
+        displayName: Retrieve the specified planning run
+        inputs:
+          buildType: specific
+          project: Fabric
+          definition: '39'
+          buildVersionToDownload: specific
+          pipelineId: '${{ parameters.planRunId }}'
+          artifactName: dashboard-plan
+          targetPath: $(Agent.TempDirectory)/dashboard-plan
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          $policy = Get-Content -Raw -LiteralPath $env:TRUST_POLICY_PATH | ConvertFrom-Json
+          if ($policy.repository -cne 'RyanMicrosoftContosoUniversity/azure-platform' -or
+              $env:BUILD_SOURCEBRANCH -notin @($policy.definitionBranches) -or
+              $env:TARGET_BRANCH -cnotin @($policy.targetBranches) -or
+              $env:TARGET_ENVIRONMENT -cnotin @($policy.environments)) {
+            throw 'Protected pipeline trust policy rejected the requested target.'
+          }
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/github-checkout-token.ps1')
+          . (Join-Path $env:BUILD_SOURCESDIRECTORY 'scripts/ci/get-dashboard-deployment-evidence.ps1')
+          try {
+            $token = Get-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+            $evidence = Get-DashboardDeploymentEvidence -MetadataPath (Join-Path $env:PLAN_DIRECTORY 'metadata.json') `
+              -RunId ([int]$env:PLAN_RUN_ID) -ExpectedPipelineId 39 -PullRequestNumber ([int]$env:PR_NUMBER) `
+              -Commit $env:PR_COMMIT -RequiredBranch $env:TARGET_BRANCH -Environment $env:TARGET_ENVIRONMENT `
+              -TrustedReviewers @($policy.trustedReviewers) -Repository $policy.repository `
+              -GitHubToken $token -AzureDevOpsToken $env:SYSTEM_ACCESSTOKEN
+            if ($evidence.verified -isnot [bool] -or -not $evidence.verified) { throw 'Approved dashboard artifact or merge verification failed.' }
+            Write-Host 'Approved run, exact plan artifacts and merged revision verified.'
+          } finally {
+            $token = $null
+            Remove-Item Env:SYSTEM_ACCESSTOKEN -ErrorAction SilentlyContinue
+            Clear-CheckoutGitHubToken -RepositoryPath $env:BUILD_SOURCESDIRECTORY
+          }
+        displayName: Authenticate approval and merged revision
+        env:
+          PR_NUMBER: ${{ parameters.pullRequestNumber }}
+          PR_COMMIT: ${{ parameters.commit }}
+          TARGET_BRANCH: ${{ parameters.targetBranch }}
+          TARGET_ENVIRONMENT: ${{ parameters.targetEnvironment }}
+          PLAN_RUN_ID: ${{ parameters.planRunId }}
+          PLAN_DIRECTORY: $(Agent.TempDirectory)/dashboard-plan
+          TRUST_POLICY_PATH: $(trustPolicy.secureFilePath)
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      - pwsh: |
+          throw 'Deployment remains disabled until external protections, locking, freshness and the durable import ledger are verified.'
+        displayName: Enforce pending deployment controls
