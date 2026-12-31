@@ -1,5 +1,32 @@
 # Validation Guide: Terraform Foundation
 
+## 2026-12-31 Local Validation Record
+
+- Terraform 1.13.4 formatting and backend-free validation passed for every current stack root.
+- The repository sensitive-content check passed for tracked files.
+- Targeted Pester coverage passed: 9 protected-deployment tests, 12 state-ownership tests,
+  and 11 workload plan-safety tests.
+- Azure DevOps pipeline 41 was created as a disabled deploy definition.
+- Dedicated environment 11, `terraform-foundation`, was created.
+- The dashboard state key `resource-groups/dashboards.tfstate` was found occupied by an
+  empty serial-1 state. The owner authorized overwriting it.
+- The original blob was backed up to
+  `backups/resource-groups/dashboards-2026-12-31.tfstate`; source and backup were
+  identical (181 bytes, SHA-256 `2fb9c4915578bddf0d59403e676243a6c83fe4bc9b8c952cb0deb6cba5c325c`)
+  and the backup remains present.
+- The original dashboard state key was deleted and is currently absent. No dashboard
+  resource or resource group was changed.
+- Dashboard adoption remains blocked on unresolved ownership, dependency, pipeline,
+  effective-access and import-ledger controls.
+- Protected secure files now exist in Azure DevOps for the trust policy, dashboard
+  scope and private Data Factory input.
+- The Data Factory dependency is
+  `/subscriptions/910ebf13-1058-405d-b6cf-eda03e5288d1/resourceGroups/AFDCookBookRG/providers/Microsoft.DataFactory/factories/BicepADF`.
+- The scope manifest remains incomplete and therefore planning remains blocked.
+- These checks validate local implementation only. They do not establish Azure effective
+  access, exact-revision maintainer review, protected Azure DevOps resources, a target-state
+  import, or any deployment approval.
+
 ## Planning Review Now
 
 1. Review `plan.md`, `research.md`, `data-model.md`, and `contracts/pipeline-review.md`.

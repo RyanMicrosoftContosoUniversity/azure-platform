@@ -1,5 +1,11 @@
 # Dashboards stack
 
+## 2026-12-31 validation status
+
+Terraform formatting and backend-free validation passed for this stack. The isolated
+local recreation preview remains non-deployable evidence and no target-state apply or
+post-import no-change plan has been performed.
+
 This draft is based on an isolated Azure Export for Terraform HCL-only export of the
 existing dashboard and resource group. It uses AzureRM 4.80.0 and Terraform 1.13.4. The
 stack is marked disposable, so the [workload lifecycle pipeline](../../../pipelines/README.md)

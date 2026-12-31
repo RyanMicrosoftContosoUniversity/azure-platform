@@ -1,5 +1,40 @@
 # Azure DevOps connection and trust requirements
 
+## 2026-12-31 validation status
+
+Local formatting, backend-free Terraform validation, repository content scanning and
+targeted Pester suites passed. The protected plan and deploy definitions remain disabled
+because maintainer review, protected resource checks, effective identity access,
+per-state locking, freshness collection and durable import history remain unverified.
+
+Azure DevOps setup inventory and partial protection work completed on 2026-12-31:
+
+- The `Fabric` project is `5fa2c482-b68c-477d-bfdb-15c5a02d8b43`.
+- Pipeline 38, `azure-platform-terraform-validation`, is disabled.
+- Pipeline 39, `azure-platform-terraform-plan`, is disabled.
+- Pipeline 41, `azure-platform-terraform-deploy`, was created and disabled with automatic
+  triggers removed.
+- Pipeline 41 uses `pipelines/terraform-deploy.yml` and the feature branch.
+- Environment 11, `terraform-foundation`, was created for protected Terraform approvals.
+- The GitHub connection `0fcaa02c-cdd2-41eb-9798-eb9216cd2e8c` and
+  `fabric-sc` workload identity connection `2604ee65-6d3a-4da7-b4eb-74f2312a6f49` exist.
+- No Terraform trust-policy, scope-manifest or private-input secure files exist yet.
+- The shared `fabric-sc` connection was not modified or restricted because existing
+  consumers could be affected.
+- The original `resource-groups/dashboards.tfstate` key was overwritten at the owner's
+  request after copying the 181-byte empty state to
+  `backups/resource-groups/dashboards-2026-12-31.tfstate`.
+- Backup verification matched the original state byte-for-byte:
+  SHA-256 `2fb9c4915578bddf0d59403e676243a6c83fe4bc9b8c952cb0deb6cba5c325c`.
+- The original dashboard key was then deleted; it is absent. The dashboard resource and
+  resource group were not changed.
+- The `terraform-foundation-trust-policy.json`,
+  `terraform-dashboard-scope.json`, and `terraform-dashboard-input.json`
+  secure files exist in the `Fabric` project.
+- The dashboard scope secure file intentionally has `scopeComplete`,
+  `ownershipReviewComplete`, and `dependenciesComplete` set to false.
+  Planning remains blocked until a protected scope review records complete evidence.
+
 ## Workload lifecycle pipeline
 
 `workload-lifecycle.yml` imports, destroys or recreates one disposable workload. Choose the
