@@ -12,7 +12,7 @@ resource "azurerm_private_endpoint" "recovery" {
     name                           = var.recovery_private_endpoints[each.key].connection.name
     private_connection_resource_id = var.recovery_private_endpoints[each.key].connection.resource_id
     is_manual_connection           = var.recovery_private_endpoints[each.key].connection.is_manual
-    subresource_names               = var.recovery_private_endpoints[each.key].connection.subresource_names
+    subresource_names             = var.recovery_private_endpoints[each.key].connection.subresource_names
   }
 
   dynamic "private_dns_zone_group" {

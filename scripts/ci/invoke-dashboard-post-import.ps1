@@ -37,7 +37,7 @@ function Invoke-DashboardPostImportVerification {
         $lineage=[guid]::Empty
         if($before.available -isnot [bool] -or -not $before.available -or $before.exists -isnot [bool] -or -not $before.exists -or
             $before.stateKey -cne $stateKey -or -not [guid]::TryParseExact([string]$before.lineage,'D',[ref]$lineage) -or
-            $before.serial -isnot [int] -and $before.serial -isnot [long] -or $before.serial -lt 0 -or
+            ($before.serial -isnot [int] -and $before.serial -isnot [long]) -or $before.serial -lt 0 -or
             $before.digest -cnotmatch '^[a-f0-9]{64}$') { return $denied }
         $expectedLineage=$lineage.ToString();$expectedSerial=[long]$before.serial;$expectedStateDigest=[string]$before.digest
         $listing=Get-BackendKeyListing
@@ -66,7 +66,7 @@ function Invoke-DashboardPostImportVerification {
         $after=Get-BackendStateFingerprint -Key $stateKey
         if($after.available -isnot [bool] -or -not $after.available -or $after.exists -isnot [bool] -or -not $after.exists -or
             $after.stateKey -cne $stateKey -or $after.lineage -cne $expectedLineage -or
-            $after.serial -isnot [int] -and $after.serial -isnot [long] -or [long]$after.serial -ne $expectedSerial -or
+            ($after.serial -isnot [int] -and $after.serial -isnot [long]) -or [long]$after.serial -ne $expectedSerial -or
             $after.digest -cne $expectedStateDigest -or
             $Pending.kind -cne 'pending' -or $Pending.stack -cne 'dashboards' -or $Pending.state -cne $stateKey -or
             $Pending.eventId -cne $eventId -or $Pending.planDigest -cne $importDigest -or

@@ -31,6 +31,10 @@ function Test-WorkloadPlan {
         if ($Action -eq 'create') {
             # IDs are unknown before creation, so check the group names instead.
             $target = if ($item.type -eq 'azurerm_resource_group') { $resource.name } else { $resource.resource_group_name }
+            if ($item.type -eq 'azurerm_role_assignment' -and
+                (-not $target -or $target -cne $ResourceGroup)) {
+                "$($item.address): role assignment has no verified resource-group target."
+            }
             if ($target -and $target -ne $ResourceGroup) { "$($item.address): targets another resource group." }
         } elseif ($resource.id -ne $groupId -and "$($resource.id)" -notlike "$groupId/*") {
             "$($item.address): is outside resource group $ResourceGroup."

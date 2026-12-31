@@ -17,7 +17,7 @@ function Get-ReviewedDashboardPreview {
             $path="stacks/resource-groups/dashboards/$file"
             $item=& $GetJson "https://api.github.com/repos/$Repository/contents/$($path)?ref=$Commit"
             if ($item.type -cne 'file' -or $item.path -cne $path -or $item.encoding -cne 'base64' -or
-                $item.size -isnot [int] -and $item.size -isnot [long] -or $item.size -lt 1 -or $item.size -gt 1MB -or
+                ($item.size -isnot [int] -and $item.size -isnot [long]) -or $item.size -lt 1 -or $item.size -gt 1MB -or
                 $item.content -isnot [string] -or $item.content.Length -gt 2MB) { return $unavailable }
             $bytes=[Convert]::FromBase64String($item.content)
             if ($bytes.Length -ne $item.size) { return $unavailable }

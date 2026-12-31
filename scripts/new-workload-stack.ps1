@@ -23,7 +23,19 @@ function Save($File, $Text) {
 
 $tagBlock = ''
 if ($Tags.Count) {
-    $lines = $Tags.Keys | Sort-Object | ForEach-Object { "    `"$_`" = `"$($Tags[$_])`"" }
+    function ConvertTo-HclString([string]$Value) {
+        $escaped = $Value.Replace('\', '\\').Replace('"', '\"').Replace('${', '$${').Replace('%{', '%%{')
+        return "`"$escaped`""
+    }
+    $tagKeys = @($Tags.Keys | Sort-Object)
+    $formattedKeys = @{}
+    foreach ($tagKey in $tagKeys) { $formattedKeys[$tagKey] = ConvertTo-HclString ([string]$tagKey) }
+    $width = (@($formattedKeys.Values | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum)
+    $lines = $tagKeys | ForEach-Object {
+        $key = $formattedKeys[$_]
+        $value = ConvertTo-HclString ([string]$Tags[$_])
+        "    $($key.PadRight($width)) = $value"
+    }
     $tagBlock = "`n  tags = {`n$($lines -join "`n")`n  }"
 }
 

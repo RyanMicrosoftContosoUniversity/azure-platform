@@ -10,7 +10,7 @@ function Test-ImportLedgerChain {
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records, [AllowNull()]$Anchor)
     $denied=[pscustomobject]@{valid=$false}
     try {
-        if ($null -eq $Anchor -or $Anchor.sequence -isnot [int] -and $Anchor.sequence -isnot [long] -or
+        if ($null -eq $Anchor -or ($Anchor.sequence -isnot [int] -and $Anchor.sequence -isnot [long]) -or
             $Anchor.sequence -lt 0 -or $Anchor.sequence -ne $Records.Count -or
             $Anchor.digest -isnot [string] -or $Anchor.digest -cnotmatch '^[a-f0-9]{64}$' -or $Records.Count -gt 100000) { return $denied }
         $previous='0'*64

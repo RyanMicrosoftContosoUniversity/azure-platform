@@ -31,6 +31,13 @@ Azure DevOps setup inventory and partial protection work completed on 2026-12-31
 - The `terraform-foundation-trust-policy.json`,
   `terraform-dashboard-scope.json`, and `terraform-dashboard-input.json`
   secure files exist in the `Fabric` project.
+- The workflow-plan guard now rejects role assignments without an exact
+  resource-group target.
+- Backend key matching is case-sensitive.
+- GitHub and dashboard source-response guards explicitly group numeric
+  `int`/`long` type checks.
+- Generated workload tags are HCL-escaped and aligned.
+- Terraform validation reuses `pipelines/templates/install-terraform.yml`.
 - The dashboard scope secure file intentionally has `scopeComplete`,
   `ownershipReviewComplete`, and `dependenciesComplete` set to false.
   Planning remains blocked until a protected scope review records complete evidence.

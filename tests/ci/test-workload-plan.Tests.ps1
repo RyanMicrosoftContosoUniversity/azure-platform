@@ -38,6 +38,15 @@ Describe 'Test-WorkloadPlan' {
         }
         (Get-Problem destroy @($rg, (New-Change azurerm_log_analytics_workspace delete "$group/providers/x/workspaces/Fabric-LAW"))).Count | Should Not Be 0
     }
+    It 'rejects role assignments without an exact verified resource-group target' {
+        $rg = New-Change azurerm_resource_group create $group
+        $subscriptionRole = New-Change azurerm_role_assignment create $null 'subscription'
+        $subscriptionRole.change.after.resource_group_name = $null
+        (Get-Problem create @($rg, $subscriptionRole)).Count | Should Not Be 0
+        $foreignRole = New-Change azurerm_role_assignment create $null 'foreign'
+        $foreignRole.change.after.resource_group_name = 'other-rg'
+        (Get-Problem create @($rg, $foreignRole)).Count | Should Not Be 0
+    }
 }
 
 Describe 'Workload lifecycle pipeline pick list' {

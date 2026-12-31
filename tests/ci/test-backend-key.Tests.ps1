@@ -32,4 +32,11 @@ Describe 'Backend key preflight' {
         $listing.complete='true'
         (Test-BackendKey -Backend $script:backend -Stack 'pilot' -Assignments @() -Listing $listing -Mode 'new').allowed | Should Be $false
     }
+    It 'compares blob keys case-sensitively' {
+        $listing = @{ complete = $true; keys = @('resource-groups/Pilot.tfstate') }
+        (Test-BackendKey -Backend $script:backend -Stack 'pilot' -Assignments @() -Listing $listing -Mode 'new').allowed | Should Be $true
+        $listing = @{ complete = $true; keys = @($script:backend.key) }
+        $assignment = @{ stack = 'Pilot'; key = 'resource-groups/Pilot.tfstate'; verified = $true }
+        (Test-BackendKey -Backend $script:backend -Stack 'pilot' -Assignments @($assignment) -Listing $listing -Mode 'adopted').allowed | Should Be $false
+    }
 }
