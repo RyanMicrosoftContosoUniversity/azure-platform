@@ -6,6 +6,10 @@ locals {
 resource "azurerm_resource_group" "resource_group" {
   name     = "dashboards"
   location = "eastus2"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_portal_dashboard" "dashboard" {

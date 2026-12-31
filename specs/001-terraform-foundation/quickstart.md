@@ -25,6 +25,17 @@
 - The scope manifest remains incomplete and therefore planning remains blocked.
 - The GitHub PR reviewer is `ryanMicrosoftTest`; the Azure DevOps environment approver is
   `admin@MngEnvMCAP372892.onmicrosoft.com`.
+- On 2026-12-31 an exact HCL-only AzureRM 4.80.0 export was produced in private
+  session storage for the `dashboards` resource group and dashboard
+  `7618d74a-144e-4c58-a008-468223e78176`. The mapping contained exactly those two
+  resources and the skipped-resource list was empty. No credentials or Terraform state
+  were written. The external `BicepADF` Data Factory reference is reviewed as external
+  configuration, not owned by the dashboard stack.
+- A proposed inert `disposable-test` stack was added for a resource group and empty
+  storage account, without a lifecycle marker. It is not approved or deployable through
+  the workload pipeline.
+- On 2026-12-31 the final repository validation suite passed 295 tests, including the
+  dashboard export alignment and disposable-test candidate coverage.
 - Local implementation review fixes passed the complete CI and inventory Pester suite:
   262 tests passed, 0 failed.
 - Backend-free Terraform formatting and validation passed for all stack roots.
